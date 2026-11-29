@@ -1,3 +1,5 @@
+import { findFirstExisting } from '../../../../shared/fs/file-exists.js';
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -45,7 +47,6 @@ import {
   PREPARED_AUDIO_FILE,
   PREPARED_SUBTITLE_FILES,
   collectVisualAssetsFromDisk,
-  findFirstExistingPath,
 } from './steps/assemble-from-prepared.js';
 import { resolveVideoTypeStrategy, type VisualAssets } from './strategies/index.js';
 import { createTaskLogger, type TaskLogger } from './task-logger.js';
@@ -99,8 +100,6 @@ interface TaskRunContext {
   skipVideoAssembly: boolean;
 }
 
-const AUDIO_FILE = 'audio.mp3';
-const SUBTITLE_FILES = ['transcript-updated.srt', 'transcript.srt'] as const;
 const VIDEO_META_FILENAME = 'video-meta.json';
 // Preparing: a video started from a skill script, finished step by step in the production tabs.
 const REGENERATE_PREPARE_STATUSES = new Set(['Preparing', 'Prepared', 'Created', 'Uploaded']);
@@ -159,18 +158,6 @@ function completeThumbnailStageIfRunning(taskJobId: string | undefined): void {
   if (stages?.find(stage => stage.id === CREATE_VIDEO_STAGE_IDS.thumbnail)?.status === 'doing') {
     completeCreateVideoStage(taskJobId, CREATE_VIDEO_STAGE_IDS.thumbnail);
   }
-}
-
-async function findFirstExisting(...paths: string[]): Promise<string | null> {
-  for (const candidate of paths) {
-    try {
-      await fs.access(candidate);
-      return candidate;
-    } catch {
-      // try next
-    }
-  }
-  return null;
 }
 
 function supportsSceneAssetRegeneration(destination: ProductionDestination): boolean {
@@ -289,7 +276,7 @@ export class ReupAudioPipeline {
         this.logUnhandledTaskError(taskJobId, err);
         if (failFast) throw err;
 
-        const detail = err instanceof Error ? err.message : String(err);
+        const detail = errorMessage(err);
         log.err(`Video ${task.videoId} failed, trying next buffer candidate: ${detail}`);
       }
     }
@@ -367,16 +354,16 @@ export class ReupAudioPipeline {
           );
         }
 
-        const audioPath = path.join(workDir, AUDIO_FILE);
+        const audioPath = path.join(workDir, PREPARED_AUDIO_FILE);
         try {
           await fs.access(audioPath);
         } catch {
           throw new AppError(`Missing audio.mp3 in video folder`, 404, 'AUDIO_NOT_FOUND');
         }
-        await assertMediaFileComplete(audioPath, { label: AUDIO_FILE });
+        await assertMediaFileComplete(audioPath, { label: PREPARED_AUDIO_FILE });
 
         const subtitlePath = await findFirstExisting(
-          ...SUBTITLE_FILES.map(name => path.join(workDir, name)),
+          ...PREPARED_SUBTITLE_FILES.map(name => path.join(workDir, name)),
         );
         if (!subtitlePath) {
           throw new AppError(
@@ -541,16 +528,16 @@ export class ReupAudioPipeline {
           throw new AppError('Video folder not found', 404, 'VIDEO_FOLDER_NOT_FOUND');
         }
 
-        const audioPath = path.join(workDir, AUDIO_FILE);
+        const audioPath = path.join(workDir, PREPARED_AUDIO_FILE);
         try {
           await fs.access(audioPath);
         } catch {
           throw new AppError(`Missing audio.mp3 in video folder`, 404, 'AUDIO_NOT_FOUND');
         }
-        await assertMediaFileComplete(audioPath, { label: AUDIO_FILE });
+        await assertMediaFileComplete(audioPath, { label: PREPARED_AUDIO_FILE });
 
         const subtitlePath = await findFirstExisting(
-          ...SUBTITLE_FILES.map(name => path.join(workDir, name)),
+          ...PREPARED_SUBTITLE_FILES.map(name => path.join(workDir, name)),
         );
         if (!subtitlePath) {
           throw new AppError(
@@ -753,7 +740,7 @@ export class ReupAudioPipeline {
         downloaded: {
           youtubeVideoId,
           outputDir: workDir,
-          audioPath: path.join(workDir, AUDIO_FILE),
+          audioPath: path.join(workDir, PREPARED_AUDIO_FILE),
           transcriptPath,
           ...(thumbnailPath ? { thumbnailPath } : {}),
         },
@@ -872,7 +859,7 @@ export class ReupAudioPipeline {
         }
         await assertMediaFileComplete(audioPath, { label: PREPARED_AUDIO_FILE });
 
-        const subtitlePath = await findFirstExistingPath(
+        const subtitlePath = await findFirstExisting(
           ...PREPARED_SUBTITLE_FILES.map(name => path.join(workDir, name)),
         );
         if (!subtitlePath) {

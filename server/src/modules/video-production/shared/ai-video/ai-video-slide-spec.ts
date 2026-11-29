@@ -1,3 +1,4 @@
+import { sceneImageRelativePath } from './ai-video-scene-files.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getAudioDurationSeconds } from '../../../../infrastructure/ffmpeg/ffmpeg-probe.js';
@@ -261,7 +262,7 @@ export function buildProvisionalAiSlideSpec(
 function scenesWithAssumedPaths(scenes: AiVideoScenePrompt[]): AiVideoScenePrompt[] {
   return scenes.map((scene, index) => ({
     ...scene,
-    path: path.posix.join(AI_SLIDES_DIRNAME, `scene-${String(index + 1).padStart(3, '0')}.jpg`),
+    path: sceneImageRelativePath(index),
   }));
 }
 

@@ -21,6 +21,7 @@
  *
  * Not imported by main.ts: editing it never restarts the server.
  */
+import { sceneClipRelativePath } from '../modules/video-production/shared/ai-video/ai-video-scene-files.js';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,7 +32,7 @@ import { getMediaDurationSeconds } from '../infrastructure/ffmpeg/ffmpeg-probe.j
 import { srtTimestampToMs } from '../infrastructure/subtitle/srt-utils.js';
 import { sceneClipLengthSec } from '../modules/video-production/shared/ai-video/ai-video-clip-span.js';
 import { loadTranscriptCuesFromSrt } from '../modules/video-production/shared/ai-video/ai-video-transcript.js';
-import { AI_SCENE_PROMPTS_FILENAME, AI_VIDEOS_DIRNAME, FLOW_CLIP_MAX_SEC, FLOW_CLIP_MIN_SEC } from '../modules/video-production/shared/ai-video/ai-video.constants.js';
+import { AI_SCENE_PROMPTS_FILENAME, FLOW_CLIP_MAX_SEC, FLOW_CLIP_MIN_SEC } from '../modules/video-production/shared/ai-video/ai-video.constants.js';
 import type { AiVideoScenePrompt, TranscriptCue } from '../modules/video-production/shared/ai-video/ai-video.types.js';
 import { serverBusy } from './lib/channel-browser.js';
 import {
@@ -692,7 +693,7 @@ async function removeClips(drop: boolean) {
       const response = await serverRequest('DELETE', `/video-production/videos/${ref.channel.id}/${ref.videoId}/motion/${n - 1}`);
       if (response.status >= 400) fail(`Server báo lỗi khi bỏ clip cảnh ${n}: ${JSON.stringify(response.body).slice(0, 200)}`);
     } else {
-      fs.rmSync(path.join(ref.dir, AI_VIDEOS_DIRNAME, `scene-${String(n).padStart(3, '0')}.mp4`), { force: true });
+      fs.rmSync(path.join(ref.dir, sceneClipRelativePath(n - 1)), { force: true });
       const fresh = await loadVideo(ref);
       delete fresh.scenes[n - 1]!.videoPath;
       saveScenes(fresh);

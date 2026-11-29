@@ -1,14 +1,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { parseSrt, srtTimestampToMs } from '../../infrastructure/subtitle/srt-utils.js';
-import { resolveAiScenePromptsFilePath } from '../video-production/shared/ai-video/ai-video-scene-prompts-store.js';
+import { readAiScenePromptsFile, saveAiScenePromptsFile } from '../video-production/shared/ai-video/ai-video-scene-prompts-store.js';
 import {
   AI_SCENE_PROMPTS_FILENAME,
   AI_SLIDES_DIRNAME,
   AI_VIDEOS_DIRNAME,
 } from '../video-production/shared/ai-video/ai-video.constants.js';
-import { msToSrtTimestamp } from '../video-production/shared/ai-video/ai-video-scene-timing.js';
-import type { AiVideoScenePrompt, AiVideoScenePromptsFile } from '../video-production/shared/ai-video/ai-video.types.js';
+import { msToSrtTimestamp } from '../../infrastructure/subtitle/srt-utils.js';
+import type { AiVideoScenePrompt } from '../video-production/shared/ai-video/ai-video.types.js';
 
 /** Scenes with their image paths, as handed to the assembler. */
 export const SCENES_FILE = 'scenes-with-images.json';
@@ -129,18 +129,15 @@ export async function retimeScenePromptsFile(
   fromSrt: string,
   toSrt: string,
 ): Promise<{ scenes: number; matchedRatio: number } | null> {
-  const filePath = resolveAiScenePromptsFilePath(workDir);
-  const raw = await fs.readFile(filePath, 'utf8').catch(() => null);
-  if (!raw) return null;
-  const file = JSON.parse(raw) as AiVideoScenePromptsFile;
-  if (!file.scenes?.length) return null;
+  const file = await readAiScenePromptsFile(workDir);
+  if (!file?.scenes.length) return null;
   const { map, matchedRatio } = subtitleTimeMap(fromSrt, toSrt);
   file.scenes = file.scenes.map(scene => ({
     ...scene,
     startTime: msToSrtTimestamp(map(srtTimestampToMs(scene.startTime))),
     endTime: msToSrtTimestamp(map(srtTimestampToMs(scene.endTime))),
   }));
-  await fs.writeFile(filePath, JSON.stringify(file, null, 2), 'utf8');
+  saveAiScenePromptsFile(workDir, file);
   return { scenes: file.scenes.length, matchedRatio };
 }
 

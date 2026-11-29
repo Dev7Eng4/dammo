@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import type { Page } from 'playwright';
 
 export interface ExecuteEnterpriseRecaptchaOptions {
@@ -88,7 +89,7 @@ export async function executeEnterpriseRecaptchaOnPage(
 
     return { ok: true, token };
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     return { ok: false, error: message || `Failed to get reCAPTCHA token for action ${action}` };
   }
 }

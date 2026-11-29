@@ -1,3 +1,4 @@
+import { sceneImageRelativePath } from '../ai-video/ai-video-scene-files.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { celebrityDir } from '../../../../config/paths.js';
@@ -5,9 +6,8 @@ import { AppError } from '../../../../shared/http/errors.js';
 import { assembleSlideshow } from '../slideshow/slideshow-assembler.js';
 import { pickAutoEffects } from '../slideshow/slideshow-presets.js';
 import { SS_CACHE_DIRNAME, SS_DEFAULT_TRANSITION_DURATION } from '../slideshow/slideshow.constants.js';
-import { resolveAiScenePromptsFilePath } from '../ai-video/ai-video-scene-prompts-store.js';
+import { readAiScenePromptsFile } from '../ai-video/ai-video-scene-prompts-store.js';
 import { isTitleScene } from '../ai-video/ai-video-title-card.js';
-import type { AiVideoScenePrompt } from '../ai-video/ai-video.types.js';
 import { FPS } from '../render-core/canvas.constants.js';
 import { SI_MULTI_IMAGE_SLIDESHOW_BASENAME } from '../render-core/output-artifacts.constants.js';
 import {
@@ -31,12 +31,10 @@ const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.bmp']);
  */
 async function listTitleCardImageNames(workDir: string): Promise<Set<string>> {
   try {
-    const raw = JSON.parse(await fs.readFile(resolveAiScenePromptsFilePath(workDir), 'utf8')) as {
-      scenes?: AiVideoScenePrompt[];
-    };
+    const file = await readAiScenePromptsFile(workDir);
     const names = new Set<string>();
-    (raw.scenes ?? []).forEach((scene, index) => {
-      if (isTitleScene(scene)) names.add(`scene-${String(index + 1).padStart(3, '0')}.jpg`);
+    (file?.scenes ?? []).forEach((scene, index) => {
+      if (isTitleScene(scene)) names.add(path.posix.basename(sceneImageRelativePath(index)));
     });
     return names;
   } catch {

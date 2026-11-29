@@ -14,10 +14,8 @@ export type PlaygroundProvider = 'gpt' | 'gemini';
 /** Every text LLM the app can drive (all LLM Content options). */
 export type TextLlmProvider = PlaygroundProvider | 'claude';
 
-export type ImageBrowserProvider = 'flow' | 'meta' | 'muse';
-
-/** `flow`: Google Flow (Veo), image → video. `meta`: Meta AI, no longer offered in the UI. */
-export type VideoBrowserProvider = 'flow' | 'meta' | 'muse';
+/** Browser AI that makes images and videos: Google Flow (Veo for video), Meta AI or Muse (muse.ai). */
+export type MediaBrowserProvider = 'flow' | 'meta' | 'muse';
 
 export interface PromptsSettings {
   /** Text LLM for general content. */
@@ -30,10 +28,10 @@ export interface PromptsSettings {
   scriptRemakeChromeProfileId: string | null;
   scenePromptChromeProfileId: string | null;
   metadataChromeProfileId: string | null;
-  defaultReferenceImageProvider: ImageBrowserProvider;
-  defaultSceneImageProvider: ImageBrowserProvider;
-  defaultThumbnailProvider: ImageBrowserProvider;
-  defaultVideoProvider: VideoBrowserProvider;
+  defaultReferenceImageProvider: MediaBrowserProvider;
+  defaultSceneImageProvider: MediaBrowserProvider;
+  defaultThumbnailProvider: MediaBrowserProvider;
+  defaultVideoProvider: MediaBrowserProvider;
 }
 
 export interface UpdatePromptsSettingsPayload {
@@ -45,10 +43,10 @@ export interface UpdatePromptsSettingsPayload {
   scriptRemakeChromeProfileId?: string | null;
   scenePromptChromeProfileId?: string | null;
   metadataChromeProfileId?: string | null;
-  defaultReferenceImageProvider?: ImageBrowserProvider;
-  defaultSceneImageProvider?: ImageBrowserProvider;
-  defaultThumbnailProvider?: ImageBrowserProvider;
-  defaultVideoProvider?: VideoBrowserProvider;
+  defaultReferenceImageProvider?: MediaBrowserProvider;
+  defaultSceneImageProvider?: MediaBrowserProvider;
+  defaultThumbnailProvider?: MediaBrowserProvider;
+  defaultVideoProvider?: MediaBrowserProvider;
 }
 
 /** Platform a prompt targets; `all` applies to every platform. */
@@ -112,8 +110,8 @@ export interface UpdatePromptPayload {
 export interface PromptPlaygroundRunPayload {
   outputType?: PromptOutputType;
   provider?: PlaygroundProvider;
-  imageProvider?: ImageBrowserProvider;
-  videoProvider?: VideoBrowserProvider;
+  imageProvider?: MediaBrowserProvider;
+  videoProvider?: MediaBrowserProvider;
   userPrompt: string;
   promptId?: string;
 }
@@ -131,7 +129,7 @@ export interface PromptPlaygroundResult {
   imageMimeType?: string;
   videoBase64?: string;
   videoMimeType?: string;
-  provider: PlaygroundProvider | ImageBrowserProvider | VideoBrowserProvider;
+  provider: PlaygroundProvider | MediaBrowserProvider;
   profileId?: string;
   codeBlocks?: string[];
   elapsedMs: number;

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
 import { AppError } from '../../shared/http/errors.js';
 import { installMouseTracking, MOUSE_TRACKING_INIT_SCRIPT } from '../browser/human-interaction.js';
@@ -111,7 +112,7 @@ async function fetchCdpWebSocketUrl(httpEndpoint: string): Promise<string> {
         lastDetail = `/json/version returned ${response.status}`;
       }
     } catch (err) {
-      lastDetail = err instanceof Error ? err.message : String(err);
+      lastDetail = errorMessage(err);
     }
 
     await sleep(CDP_POLL_INTERVAL_MS);
@@ -151,7 +152,7 @@ async function openGpmBrowserSession(
     const browser = await connectOverCdp(httpEndpoint);
     return { browser, start };
   } catch (firstErr) {
-    const detail = firstErr instanceof Error ? firstErr.message : String(firstErr);
+    const detail = errorMessage(firstErr);
     console.warn(`[gpm-playwright] CDP connect failed (${detail}), closing profile and retrying once...`);
 
     try {
@@ -226,7 +227,7 @@ export async function disconnectGpmPlaywright(connection: GpmPlaywrightConnectio
   try {
     await stopGpmProfile(connection.profileId);
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.warn(`[gpm-playwright] stopProfile failed for ${connection.profileId}: ${detail}`);
   }
 }

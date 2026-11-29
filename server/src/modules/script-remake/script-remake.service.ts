@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
@@ -265,7 +266,7 @@ class ScriptRemakeService {
     const finished = this.run(job, set, transcript, notes, input.outputDir)
       .catch(err => {
         job.status = 'failed';
-        job.error = err instanceof Error ? err.message : String(err);
+        job.error = errorMessage(err);
         this.log(job, `Lỗi: ${job.error}`);
       })
       .finally(() => {

@@ -1,10 +1,12 @@
-import fs from 'node:fs/promises';
+import { sceneClipRelativePath, sceneFileBaseName } from './ai-video-scene-files.js';
+import fs from 'node:fs';
 import path from 'node:path';
 import { srtTimestampToMs } from '../../../../infrastructure/subtitle/srt-utils.js';
 import { generateVideosFromImagesWithFailover } from '../../../llm-browser/flow/flow-profile-failover.js';
 import { chromeProfilesService } from '../../../chrome-profiles/chrome-profiles.service.js';
 import { closeChromeProfiles } from '../../../chrome-profiles/chrome-profile.runner.js';
 import type { FlowImageToVideoJob } from '../../../llm-browser/flow/flow.types.js';
+import { FLOW_VIDEO_SETTINGS_ONLY } from '../../../llm-browser/flow/flow-video-ui.js';
 import { emitDetailLog } from '../video-log.js';
 import {
   AI_INTERLEAVED_MAX_GAP_SEC,
@@ -13,6 +15,10 @@ import {
   AI_VIDEO_CLIP_SEC,
   AI_VIDEOS_DIRNAME,
 } from './ai-video.constants.js';
+import { generateVideosFromImagesWithMuse } from '../../../llm-browser/muse/muse-video-batch.js';
+import { generateVideosFromImagesWithMeta } from '../../../llm-browser/meta/meta-video-batch.js';
+import { MEDIA_BROWSER_PROVIDER_LABEL, type MediaBrowserProvider } from '../../../llm-browser/core/types.js';
+import { defaultMotionClipProvider } from './motion-provider.js';
 import { sceneClipJobLengthSec } from './ai-video-clip-span.js';
 import { persistAiScenePromptsFile } from './ai-video-scene-prompts-store.js';
 import { resolveSceneImageAbsolutePath } from './ai-video-scene-timing.js';
@@ -126,17 +132,75 @@ export function selectScenesForVideo(
   );
 }
 
-function sceneVideoName(index: number): string {
-  return `scene-${String(index + 1).padStart(3, '0')}`;
+/** Of `indexes`, the scenes whose clip file is not on disk yet. */
+export function scenesMissingClip(workDir: string, scenes: AiVideoScenePrompt[], indexes: number[]): number[] {
+  return indexes.filter(index => {
+    const clip = scenes[index]?.videoPath;
+    return !clip || !fs.existsSync(path.join(workDir, clip));
+  });
 }
 
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
+export interface MakeSceneClipFilesInput {
+  workDir: string;
+  scenes: AiVideoScenePrompt[];
+  /** Scenes to animate (each needs an image). */
+  indexes: number[];
+  /** Defaults to the "Tạo video" provider in Settings → Công cụ AI. */
+  provider?: MediaBrowserProvider;
+  onLog?: (msg: string) => void;
+  /** Muse / Meta: after each clip, saved or failed. */
+  onProgress?: (done: number, total: number, name: string, ok: boolean) => void;
+  /** Flow: a profile ran out of quota and the next one takes over. */
+  onProfileSwitch?: (fromName: string, toName: string, remaining: number) => void;
+}
+
+export interface MakeSceneClipFilesResult {
+  provider: MediaBrowserProvider;
+  /** Scene indexes (of the requested ones) whose clip file now exists. */
+  made: number[];
+  failed: { name: string; reason: string }[];
+  /** Flow settings-only check mode: nothing was made and Chrome is left open on the Flow prompt bar. */
+  settingsOnly: boolean;
+}
+
+/**
+ * The one place that turns scene images into clip files (`videos/scene-NNN.mp4`) with the chosen
+ * provider. It only writes the clip files; callers decide how to record `videoPath` on their scenes.
+ */
+export async function makeSceneClipFiles(input: MakeSceneClipFilesInput): Promise<MakeSceneClipFilesResult> {
+  const provider = input.provider ?? defaultMotionClipProvider();
+  if (input.indexes.length === 0) return { provider, made: [], failed: [], settingsOnly: false };
+
+  const outputDir = path.join(input.workDir, AI_VIDEOS_DIRNAME);
+  const jobs: FlowImageToVideoJob[] = input.indexes.map(index => ({
+    name: sceneFileBaseName(index),
+    imagePath: resolveSceneImageAbsolutePath(input.workDir, input.scenes[index]!),
+    prompt: buildSceneMotionPrompt(input.scenes[index]!.prompt, input.scenes[index]!.motionPrompt),
+    lengthSec: sceneClipJobLengthSec(input.workDir, input.scenes, index),
+  }));
+  const batchOptions = { outputDir, onLog: input.onLog, onProgress: input.onProgress };
+
+  let failed: { name: string; reason: string }[];
+  if (provider === 'muse') {
+    failed = (await generateVideosFromImagesWithMuse(jobs, batchOptions)).failed;
+  } else if (provider === 'meta') {
+    failed = (await generateVideosFromImagesWithMeta(jobs, batchOptions)).failed;
+  } else {
+    const mains = chromeProfilesService.listProfilesForLlm('video', 'flow');
+    try {
+      const result = await generateVideosFromImagesWithFailover(jobs, { outputDir }, {
+        onProfileSwitch: (from, to, remaining) => input.onProfileSwitch?.(from.name, to.name, remaining),
+      });
+      failed = result.failed;
+    } finally {
+      // Settings-only check mode leaves Chrome open on the Flow prompt bar.
+      if (!FLOW_VIDEO_SETTINGS_ONLY) await closeChromeProfiles(mains.map(profile => profile.id));
+    }
+    if (FLOW_VIDEO_SETTINGS_ONLY) return { provider, made: [], failed, settingsOnly: true };
   }
+
+  const made = input.indexes.filter(index => fs.existsSync(path.join(input.workDir, sceneClipRelativePath(index))));
+  return { provider, made, failed, settingsOnly: false };
 }
 
 export interface GenerateAiSceneVideoClipsInput {
@@ -145,6 +209,8 @@ export interface GenerateAiSceneVideoClipsInput {
   /** Scenes after image generation (each has `path` when its image exists). */
   scenes: AiVideoScenePrompt[];
   mode: AiSceneVideoMode;
+  /** Defaults to the "Tạo video" provider in Settings → Công cụ AI. */
+  provider?: MediaBrowserProvider;
   onLog?: (msg: string) => void;
 }
 
@@ -156,14 +222,14 @@ export interface GenerateAiSceneVideoClipsResult {
 }
 
 /**
- * Turn scene images into Flow video clips. Scenes whose clip could not be made keep
- * their image, so the assembler falls back to Ken Burns for them.
+ * Pipeline step: turn the scenes the channel's video type picks into clips. Scenes whose clip could
+ * not be made keep their image, so the assembler falls back to Ken Burns for them.
  */
 export async function generateAiSceneVideoClips(
   input: GenerateAiSceneVideoClipsInput,
 ): Promise<GenerateAiSceneVideoClipsResult> {
   const log = (msg: string) => emitDetailLog(msg, input.onLog);
-  const videosDir = path.join(input.workDir, AI_VIDEOS_DIRNAME);
+  const provider = input.provider ?? defaultMotionClipProvider();
   const indexes = selectScenesForVideo(input.scenes, input.mode);
 
   if (indexes.length === 0) {
@@ -171,47 +237,35 @@ export async function generateAiSceneVideoClips(
     return { scenes: input.scenes, requestedCount: 0, generatedCount: 0, failedCount: 0 };
   }
 
-  const jobs: FlowImageToVideoJob[] = indexes.map(index => ({
-    name: sceneVideoName(index),
-    imagePath: resolveSceneImageAbsolutePath(input.workDir, input.scenes[index]!),
-    prompt: buildSceneMotionPrompt(input.scenes[index]!.prompt, input.scenes[index]!.motionPrompt),
-    lengthSec: sceneClipJobLengthSec(input.workDir, input.scenes, index),
-  }));
-
-  log(`[ai-video] Generating ${jobs.length} video clip(s) via Flow (mode=${input.mode}) → ${videosDir}`);
-
-  const mains = chromeProfilesService.listProfilesForLlm('video', 'flow');
-  try {
-    const result = await generateVideosFromImagesWithFailover(jobs, { outputDir: videosDir }, {
-      onProfileSwitch: (from, to, remaining) =>
-        log(`[ai-video] Flow quota exhausted on ${from.name}, switching to ${to.name} (${remaining} video(s) remaining)`),
-    });
-    for (const failure of result.failed) {
-      log(`[ai-video] ${failure.name}: no video, keeping image — ${failure.reason}`);
-    }
-  } finally {
-    await closeChromeProfiles(mains.map(profile => profile.id));
+  log(
+    `[ai-video] Generating ${indexes.length} video clip(s) via ${MEDIA_BROWSER_PROVIDER_LABEL[provider]} ` +
+      `(mode=${input.mode}) → ${path.join(input.workDir, AI_VIDEOS_DIRNAME)}`,
+  );
+  const { made, failed } = await makeSceneClipFiles({
+    workDir: input.workDir,
+    scenes: input.scenes,
+    indexes,
+    provider,
+    onLog: log,
+    onProfileSwitch: (from, to, remaining) =>
+      log(`[ai-video] Flow quota exhausted on ${from}, switching to ${to} (${remaining} video(s) remaining)`),
+  });
+  for (const failure of failed) {
+    log(`[ai-video] ${failure.name}: no video, keeping image — ${failure.reason}`);
   }
 
-  const scenes: AiVideoScenePrompt[] = [];
-  let generatedCount = 0;
-  for (const [index, scene] of input.scenes.entries()) {
-    const relativePath = path.posix.join(AI_VIDEOS_DIRNAME, `${sceneVideoName(index)}.mp4`);
-    if (indexes.includes(index) && (await fileExists(path.join(input.workDir, relativePath)))) {
-      scenes.push({ ...scene, videoPath: relativePath });
-      generatedCount += 1;
-    } else {
-      const { videoPath: _removed, ...rest } = scene;
-      scenes.push(rest);
-    }
-  }
+  const scenes = input.scenes.map((scene, index) => {
+    if (made.includes(index)) return { ...scene, videoPath: sceneClipRelativePath(index) };
+    const { videoPath: _removed, ...rest } = scene;
+    return rest;
+  });
 
   const filePath = await persistAiScenePromptsFile(input.workDir, input.youtubeVideoId, scenes);
-  log(`[ai-video] Video clips: ${generatedCount}/${jobs.length} ready → ${filePath}`);
+  log(`[ai-video] Video clips: ${made.length}/${indexes.length} ready → ${filePath}`);
   return {
     scenes,
-    requestedCount: jobs.length,
-    generatedCount,
-    failedCount: jobs.length - generatedCount,
+    requestedCount: indexes.length,
+    generatedCount: made.length,
+    failedCount: indexes.length - made.length,
   };
 }

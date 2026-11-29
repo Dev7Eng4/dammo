@@ -1,6 +1,6 @@
 import { paths } from '../../config/paths.js';
 import { readJson, writeJson } from '../../infrastructure/storage/json-store.js';
-import type { ImageBrowserProvider, LlmTextProvider } from '../llm-browser/core/types.js';
+import type { MediaBrowserProvider, LlmTextProvider } from '../llm-browser/core/types.js';
 import type { PromptsSettings } from './prompts-settings.types.js';
 
 const DEFAULT_LLM_PROVIDER: LlmTextProvider = 'gpt';
@@ -22,7 +22,7 @@ const DEFAULT_SETTINGS: PromptsSettings = {
 
 type StoredPromptsSettings = Partial<PromptsSettings> & {
   /** @deprecated Migrated into reference + scene providers. */
-  defaultImageProvider?: ImageBrowserProvider;
+  defaultImageProvider?: MediaBrowserProvider;
 };
 
 const PROFILE_KEYS = [
@@ -37,10 +37,10 @@ type ProfileKey = (typeof PROFILE_KEYS)[number];
 const TASK_LLM_KEYS = ['scriptRemakeLlmProvider', 'scenePromptLlmProvider', 'metadataLlmProvider'] as const;
 
 function resolveImageProvider(
-  value: ImageBrowserProvider | undefined,
-  legacy: ImageBrowserProvider | undefined,
-  fallback: ImageBrowserProvider,
-): ImageBrowserProvider {
+  value: MediaBrowserProvider | undefined,
+  legacy: MediaBrowserProvider | undefined,
+  fallback: MediaBrowserProvider,
+): MediaBrowserProvider {
   return value ?? legacy ?? fallback;
 }
 

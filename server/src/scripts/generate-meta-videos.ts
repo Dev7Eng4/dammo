@@ -1,3 +1,4 @@
+import { errorMessage } from '../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ensureDataDirs, paths } from '../config/paths.js';
@@ -145,7 +146,7 @@ async function main() {
       console.log(`Saved: ${savedPath} (${(response.elapsedMs / 1000).toFixed(1)}s)\n`);
     } catch (err) {
       failed += 1;
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorMessage(err);
       console.error(`Failed: ${message}\n`);
     }
   }

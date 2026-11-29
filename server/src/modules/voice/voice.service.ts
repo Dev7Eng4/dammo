@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import { generateId } from '../../shared/id.js';
 import { AppError } from '../../shared/http/errors.js';
 import {
@@ -329,7 +330,7 @@ export const voiceService = {
     } catch (err) {
       const kind = err instanceof ElevenLabsApiError && err.kind !== 'missing_permission' ? err.kind : 'error';
       return toKeyView(
-        patchKey(id, { status: kind, statusMessage: err instanceof Error ? err.message : String(err), lastCheckedAt }),
+        patchKey(id, { status: kind, statusMessage: errorMessage(err), lastCheckedAt }),
       );
     }
   },
@@ -393,7 +394,7 @@ export const voiceService = {
         url,
         defaultSpeaker,
         speakers: [],
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       };
     }
   },

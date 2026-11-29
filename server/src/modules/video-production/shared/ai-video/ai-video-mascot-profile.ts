@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { youtubeChannelDir } from '../../../../config/paths.js';
@@ -189,7 +190,7 @@ async function buildChannelMascotProfile(channelId: string, log: (msg: string) =
     log(`[mascot-profile] Saved → ${CHANNEL_MASCOT_PROFILE_FILENAME} (identity: "${profile.identityPhrase}")`);
     return profile;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     log(`[mascot-profile] WARNING: could not build the mascot profile (${message}) — using the generic mascot rules`);
     return FALLBACK_MASCOT_PROFILE;
   }

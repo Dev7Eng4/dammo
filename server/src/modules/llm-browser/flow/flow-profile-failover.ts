@@ -1,4 +1,4 @@
-import fs from 'node:fs/promises';
+import { fileExists } from '../../../shared/fs/file-exists.js';
 import path from 'node:path';
 import { isFlowDailyQuotaError, isFlowPolicyViolationError, isFlowProfileSwitchError } from './api/flow-api-errors.js';
 import type { LlmBrowserResponse, LlmMediaAsset } from '../core/types.js';
@@ -24,15 +24,6 @@ export interface FlowProfileFailoverOptions {
   /** Collects every Flow profile ID used during failover (for batch cleanup). */
   openedProfileIds?: Set<string>;
   onProfileSwitch?: (from: ChromeProfile, to: ChromeProfile, remainingCount: number) => void;
-}
-
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /** What the Flow job makes, i.e. which profile column (LLM Image / LLM Video) must have Flow ticked. */

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -375,7 +376,7 @@ export async function generateFlowClipViaUi(
       return;
     } catch (err) {
       // The tile can show its src a moment before the file is served; keep polling until the deadline.
-      lastDownloadError = err instanceof Error ? err.message : String(err);
+      lastDownloadError = errorMessage(err);
       emitDetailLog(`[flow-video-ui] ${job.name}: download not ready (${lastDownloadError}), retrying`);
     }
   }

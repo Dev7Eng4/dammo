@@ -1,8 +1,8 @@
 import { z } from 'zod';
+import { MEDIA_BROWSER_PROVIDERS } from './core/types.js';
 
 export const llmTextProviderSchema = z.enum(['gpt', 'gemini', 'claude']);
-export const imageBrowserProviderSchema = z.enum(['flow', 'meta']);
-export const videoBrowserProviderSchema = z.enum(['meta']);
+export const mediaBrowserProviderSchema = z.enum(MEDIA_BROWSER_PROVIDERS);
 
 export const llmBrowserOpenSchema = z.object({
   provider: llmTextProviderSchema,
@@ -44,7 +44,7 @@ export const llmBrowserChatSchema = z.object({
 
 export const llmBrowserGenerateImageSchema = z.object({
   prompt: z.string().min(1),
-  provider: z.union([imageBrowserProviderSchema, z.literal('muse')]).default('flow'),
+  provider: mediaBrowserProviderSchema.default('flow'),
   aspectRatio: z.enum(['16:9', '3:4']).optional(),
   skipResize: z.boolean().optional(),
   outputPath: z.string().min(1).optional(),
@@ -61,7 +61,8 @@ export const llmBrowserGenerateImageSchema = z.object({
 
 export const llmBrowserGenerateVideoSchema = z.object({
   prompt: z.string().min(1),
-  provider: z.union([videoBrowserProviderSchema, z.literal('muse')]).default('meta'),
+  /** Text → video; Flow only animates images (scene clips), so it is not offered here. */
+  provider: z.enum(['meta', 'muse']).default('meta'),
   /** Muse only: clip length, 3–10 s. */
   durationSeconds: z.number().int().min(3).max(10).optional(),
   /** Muse only: image(s) to animate. */

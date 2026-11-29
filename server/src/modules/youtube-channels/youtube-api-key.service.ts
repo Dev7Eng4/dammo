@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import { paths } from '../../config/paths.js';
 import { readJson, writeJson } from '../../infrastructure/storage/json-store.js';
 import {
@@ -89,7 +90,7 @@ function classify(err: unknown): NonNullable<StoredKey['status']> {
 }
 
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 export const youtubeApiKeyService = {

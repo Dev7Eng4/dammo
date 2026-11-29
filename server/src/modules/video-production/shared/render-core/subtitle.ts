@@ -1,3 +1,4 @@
+import { msToSrtTimestamp } from '../../../../infrastructure/subtitle/srt-utils.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -84,15 +85,6 @@ function usesDarkEdge(preset: CaptionStylePreset): boolean {
   return preset.assLayout !== 'glow_dual' && isLightAssColor(preset.outlineColor);
 }
 
-function msToSrtTime(totalMs: number): string {
-  const ms = Math.round(totalMs);
-  const h = Math.floor(ms / 3600000);
-  const m = Math.floor((ms % 3600000) / 60000);
-  const s = Math.floor((ms % 60000) / 1000);
-  const msPart = ms % 1000;
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(msPart).padStart(3, '0')}`;
-}
-
 export function scaleSrtTimestamps(srtPath: string, outputSrtPath: string, speed: number): void {
   const content = fs.readFileSync(srtPath, 'utf8').replace(/\r/g, '');
   const factor = 1 / speed;
@@ -101,7 +93,7 @@ export function scaleSrtTimestamps(srtPath: string, outputSrtPath: string, speed
   const scaled = content.replace(timeRe, (_match, h1, m1, s1, ms1, h2, m2, s2, ms2) => {
     const startMs = srtTimeToMs(h1, m1, s1, ms1) * factor;
     const endMs = srtTimeToMs(h2, m2, s2, ms2) * factor;
-    return `${msToSrtTime(startMs)} --> ${msToSrtTime(endMs)}`;
+    return `${msToSrtTimestamp(startMs)} --> ${msToSrtTimestamp(endMs)}`;
   });
 
   fs.writeFileSync(outputSrtPath, scaled, 'utf-8');

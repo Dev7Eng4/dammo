@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { YoutubeTranscript } from 'youtube-transcript';
@@ -58,7 +59,7 @@ export async function downloadYoutubeTranscriptWithYoutubeTranscriptApi(
     return canonicalPath;
   } catch (err) {
     if (err instanceof AppError) throw err;
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     throw new AppError(`Failed to download transcript via youtube-transcript: ${message}`, 500);
   }
 }

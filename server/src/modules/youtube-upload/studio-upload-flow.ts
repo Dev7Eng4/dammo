@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -58,7 +59,7 @@ function readVideoMeta(videoFolderPath: string) {
     const raw = JSON.parse(fs.readFileSync(metaPath, 'utf8')) as unknown;
     return parseVideoMetaContent(raw);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     console.warn(`[youtube-upload] Failed to read video-meta.json: ${message}`);
     return null;
   }
@@ -235,7 +236,7 @@ export async function fillVideoDetails(
         },
         { btnSel: YOUTUBE_SELECTOR.btnSelectThumbnail, boxSel: YOUTUBE_SELECTOR.thumbnailBox },
       )
-      .catch((err: unknown) => ({ evaluateError: err instanceof Error ? err.message : String(err) }));
+      .catch((err: unknown) => ({ evaluateError: errorMessage(err) }));
     const btnVisible = await thumbBtn.isVisible().catch(() => false);
     const btnEnabled = await thumbBtn.isEnabled().catch(() => false);
     const btnCount = await thumbBtn.count().catch(() => -1);
@@ -320,7 +321,7 @@ export async function fillVideoDetails(
             bodyTextSnippet: (document.body?.innerText || '').slice(0, 200),
           };
         }, YOUTUBE_SELECTOR.btnSelectThumbnail)
-        .catch((err: unknown) => ({ evaluateError: err instanceof Error ? err.message : String(err) }));
+        .catch((err: unknown) => ({ evaluateError: errorMessage(err) }));
       fetch('http://127.0.0.1:7767/ingest/7125b6a5-2d4f-460d-8c40-028f09f57374', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Debug-Session-Id': '566952' },
@@ -331,7 +332,7 @@ export async function fillVideoDetails(
           location: 'studio-upload-flow.ts:fillVideoDetails:filechooser-fail',
           message: 'filechooser wait/click failed',
           data: {
-            error: thumbErr instanceof Error ? thumbErr.message : String(thumbErr),
+            error: errorMessage(thumbErr),
             postFailProbe,
           },
           timestamp: Date.now(),

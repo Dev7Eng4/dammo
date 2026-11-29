@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseVideoMetaContent } from '../video-production/shared/meta/metadata.types.js';
@@ -40,7 +41,7 @@ function readVideoMetaTitle(folderPath: string): string | null {
     const title = typeof meta.metadata.title === 'string' ? meta.metadata.title.trim() : '';
     return title || null;
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = errorMessage(err);
     console.warn(`[youtube-upload] Failed to read video-meta.json: ${message}`);
     return null;
   }

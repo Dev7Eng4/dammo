@@ -1,3 +1,4 @@
+import { errorMessage } from '../shared/error-message.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { env } from './env.js';
@@ -255,8 +256,8 @@ export async function moveYoutubeChannelVideoBetweenChannels(
     fs.rmSync(source, { recursive: true, force: true });
   } catch (err) {
     fs.rmSync(dest, { recursive: true, force: true });
-    const message = err instanceof Error ? err.message : String(err);
-    const renameMessage = lastError instanceof Error ? lastError.message : String(lastError);
+    const message = errorMessage(err);
+    const renameMessage = errorMessage(lastError);
     throw new Error(
       `Failed to move video folder «${normalizedVideoId}»: rename: ${renameMessage}; copy: ${message}`,
     );
@@ -330,8 +331,8 @@ export async function moveYoutubeChannelVideoToUploads(
     return true;
   } catch (err) {
     fs.rmSync(dest, { recursive: true, force: true });
-    const message = err instanceof Error ? err.message : String(err);
-    const renameMessage = lastError instanceof Error ? lastError.message : String(lastError);
+    const message = errorMessage(err);
+    const renameMessage = errorMessage(lastError);
     console.warn(
       `[youtube-upload] move to uploads failed for «${normalizedVideoId}»: rename: ${renameMessage}; copy: ${message}`,
     );

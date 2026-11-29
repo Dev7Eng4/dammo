@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { mediaBrowserProviderSchema } from '../llm-browser/llm-browser.schema.js';
 import fs from 'node:fs';
 import { Readable } from 'node:stream';
 import { isAppError } from '../../shared/http/errors.js';
@@ -17,7 +18,7 @@ const scriptSchema = z.object({ text: z.string().min(1).max(200_000) });
 const motionSchema = z.object({
   mode: z.enum(['intro', 'full', 'interleaved', 'scenes']),
   indexes: z.array(z.number().int().min(0)).max(500).optional(),
-  provider: z.enum(['flow', 'muse', 'meta']).optional(),
+  provider: mediaBrowserProviderSchema.optional(),
 });
 const voiceSchema = z.object({
   speaker: z.number().int().min(0),

@@ -1,3 +1,4 @@
+import { errorMessage } from '../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ensureDataDirs, paths } from '../config/paths.js';
@@ -147,7 +148,7 @@ async function main() {
       console.log(`  [ok] ${fileName} → ${outputPath}`);
       processed += 1;
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorMessage(err);
       console.log(`  [fail] ${fileName}: ${message}`);
       failed += 1;
     }

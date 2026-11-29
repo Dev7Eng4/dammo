@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Page, Request, Response } from 'playwright';
@@ -363,7 +364,7 @@ export function beginFlowToolBatchImagesCollector(
                 throw err instanceof AppError
                   ? err
                   : new AppError(
-                      `Flow tool download failed for ${visual.name}: ${err instanceof Error ? err.message : String(err)}`,
+                      `Flow tool download failed for ${visual.name}: ${errorMessage(err)}`,
                       502,
                       'FLOW_TOOL_DOWNLOAD_FAILED',
                     );

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -279,7 +280,7 @@ export class AssetsService {
         await fs.promises.access(generatedPath);
       } catch (error) {
         if (error instanceof AppError) throw error;
-        const detail = error instanceof Error ? error.message : String(error);
+        const detail = errorMessage(error);
         throw new AppError(`Watermark removal failed: ${detail}`, 502, 'WATERMARK_REMOVAL_FAILED');
       }
 

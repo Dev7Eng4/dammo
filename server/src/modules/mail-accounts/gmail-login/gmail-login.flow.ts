@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import type { BrowserContext, Locator, Page } from 'playwright';
 import { AppError } from '../../../shared/http/errors.js';
 import { randomDelay } from '../../../infrastructure/browser/human-interaction.js';
@@ -61,7 +62,7 @@ async function describeInput(locator: Locator, expectedLen: number): Promise<str
       `valueLen=${valueLen} expectedLen=${expectedLen}`
     );
   } catch (err) {
-    return `describe-failed: ${err instanceof Error ? err.message : String(err)}`;
+    return `describe-failed: ${errorMessage(err)}`;
   }
 }
 
@@ -89,7 +90,7 @@ async function fillGoogleInput(
   try {
     await humanPaste(page, locator, text);
   } catch (err) {
-    log(`fill ${label}: humanPaste threw — ${err instanceof Error ? err.message : String(err)}`);
+    log(`fill ${label}: humanPaste threw — ${errorMessage(err)}`);
   }
   if (valueMatches(await readInputValue(locator), text)) {
     log(`${label} filled via humanPaste`);
@@ -105,7 +106,7 @@ async function fillGoogleInput(
     log(`fill ${label}: pressSequentially done — ${await describeInput(locator, text.length)}`);
   } catch (err) {
     log(
-      `fill ${label}: pressSequentially threw — ${err instanceof Error ? err.message : String(err)}`,
+      `fill ${label}: pressSequentially threw — ${errorMessage(err)}`,
     );
   }
   {
@@ -120,7 +121,7 @@ async function fillGoogleInput(
   // --- strategy 2: insertText ---
   log(`fill ${label}: try insertText…`);
   await locator.click({ timeout: 15_000, force: true }).catch((err) => {
-    log(`fill ${label}: re-click failed — ${err instanceof Error ? err.message : String(err)}`);
+    log(`fill ${label}: re-click failed — ${errorMessage(err)}`);
   });
   await locator.focus().catch(() => undefined);
   const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
@@ -130,7 +131,7 @@ async function fillGoogleInput(
     await page.keyboard.insertText(text);
     log(`fill ${label}: insertText done — ${await describeInput(locator, text.length)}`);
   } catch (err) {
-    log(`fill ${label}: insertText threw — ${err instanceof Error ? err.message : String(err)}`);
+    log(`fill ${label}: insertText threw — ${errorMessage(err)}`);
   }
   {
     const after = await readInputValue(locator);

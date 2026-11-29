@@ -1,4 +1,4 @@
-import type { ImageBrowserProvider, LlmBrowserProvider, LlmTextProvider } from './types.js';
+import { MEDIA_BROWSER_PROVIDERS, type LlmBrowserProvider, type LlmTextProvider, type MediaBrowserProvider } from './types.js';
 import type { LlmBrowserProviderHandler } from './provider.interface.js';
 import { createFlowProviderHandler } from '../flow/flow.provider.js';
 import { createMetaProviderHandler } from '../meta/meta.provider.js';
@@ -40,7 +40,7 @@ export function getMuseBrowserHandler(): LlmBrowserProviderHandler {
   return museHandler;
 }
 
-export function getImageBrowserHandler(provider: ImageBrowserProvider): LlmBrowserProviderHandler {
+export function getImageBrowserHandler(provider: MediaBrowserProvider): LlmBrowserProviderHandler {
   if (provider === 'meta') return getMetaBrowserHandler();
   if (provider === 'muse') return getMuseBrowserHandler();
   return getFlowBrowserHandler();
@@ -50,10 +50,10 @@ export function isLlmTextProvider(value: string): value is LlmTextProvider {
   return value === 'gpt' || value === 'gemini' || value === 'claude';
 }
 
-export function isImageBrowserProvider(value: string): value is ImageBrowserProvider {
-  return value === 'flow' || value === 'meta' || value === 'muse';
+export function isMediaBrowserProvider(value: string): value is MediaBrowserProvider {
+  return (MEDIA_BROWSER_PROVIDERS as readonly string[]).includes(value);
 }
 
 export function isLlmBrowserProvider(value: string): value is LlmBrowserProvider {
-  return isLlmTextProvider(value) || isImageBrowserProvider(value) || value === 'muse';
+  return isLlmTextProvider(value) || isMediaBrowserProvider(value);
 }

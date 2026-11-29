@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import { AppError } from '../../shared/http/errors.js';
 import { generateId } from '../../shared/id.js';
 import {
@@ -920,7 +921,7 @@ export class YoutubeChannelsService {
       try {
         await moveYoutubeChannelVideoBetweenChannels(sourceChannelId, normalizedTarget, videoId);
       } catch (err) {
-        const detail = err instanceof Error ? err.message : String(err);
+        const detail = errorMessage(err);
         throw new AppError(`Failed to move video folder: ${detail}`, 500, 'MOVE_FOLDER_FAILED');
       }
       movedIds.push(videoId);

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import path from 'node:path';
 import { AppError } from '../../shared/http/errors.js';
 import {
@@ -140,11 +141,11 @@ export class YoutubeUploadService {
               latestScheduleSlot: latestSlot,
             });
           } catch (syncErr) {
-            const message = syncErr instanceof Error ? syncErr.message : String(syncErr);
+            const message = errorMessage(syncErr);
             console.warn('[youtube-upload] syncAfterYoutubeUpload:', message);
           }
         } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
+          const message = errorMessage(err);
           logError(`Stopped batch — error on video ${i + 1}/${uploadQueue.length} (${job.videoId}): ${message}`);
           break;
         }

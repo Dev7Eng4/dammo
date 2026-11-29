@@ -3,7 +3,7 @@ import path from 'node:path';
 import { paths } from '../../config/paths.js';
 import { AppError } from '../../shared/http/errors.js';
 import { generateId } from '../../shared/id.js';
-import type { ImageBrowserProvider, LlmTextProvider, VideoBrowserProvider } from '../llm-browser/core/types.js';
+import type { MediaBrowserProvider, LlmTextProvider } from '../llm-browser/core/types.js';
 import { chromeProfilesService } from '../chrome-profiles/chrome-profiles.service.js';
 import { runWithFlowRetries } from '../llm-browser/flow/flow-retry.js';
 import { metaBrowserService } from '../llm-browser/meta/meta.service.js';
@@ -25,7 +25,7 @@ export interface PromptPlaygroundRunResult {
   imageMimeType?: string;
   videoBase64?: string;
   videoMimeType?: string;
-  provider: LlmTextProvider | ImageBrowserProvider | VideoBrowserProvider;
+  provider: LlmTextProvider | MediaBrowserProvider;
   profileId: string;
   codeBlocks?: string[];
   elapsedMs: number;
@@ -95,7 +95,7 @@ async function runTextPlayground(
 
 async function runImagePlayground(
   input: PromptPlaygroundRunInput,
-  imageProvider: ImageBrowserProvider,
+  imageProvider: MediaBrowserProvider,
 ): Promise<PromptPlaygroundRunResult> {
   const profile = chromeProfilesService.requireProfileForLlm('image', imageProvider);
   const startedAt = Date.now();
@@ -162,7 +162,7 @@ async function runImagePlayground(
 
 async function runVideoPlayground(
   input: PromptPlaygroundRunInput,
-  videoProvider: VideoBrowserProvider,
+  videoProvider: MediaBrowserProvider,
 ): Promise<PromptPlaygroundRunResult> {
   // Meta has no LLM Video option: a Meta login is the same account, so use profiles with Meta in LLM Image.
   const profile =

@@ -1,4 +1,4 @@
-import type { ImageBrowserProvider, LlmSendPromptOptions } from '../core/types.js';
+import type { MediaBrowserProvider, LlmSendPromptOptions } from '../core/types.js';
 
 export type FlowGenerationMode = 'browser' | 'api';
 
@@ -63,5 +63,5 @@ export interface FlowGenerateVideosResult {
 
 /** @deprecated Use FlowGenerateImageOptions */
 export type LlmGenerateImageOptions = FlowGenerateImageOptions & {
-  provider?: ImageBrowserProvider;
+  provider?: MediaBrowserProvider;
 };

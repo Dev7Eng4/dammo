@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import { AppError } from '../../shared/http/errors.js';
 import { generateId } from '../../shared/id.js';
 import { paginate } from '../../shared/types/pagination.js';
@@ -202,7 +203,7 @@ export class ProxiesService {
         try {
           await updateGpmProfile(profileId, { raw_proxy: newRawProxy });
         } catch (err) {
-          const detail = err instanceof Error ? err.message : String(err);
+          const detail = errorMessage(err);
           // eslint-disable-next-line no-console
           console.warn(`Failed to sync raw_proxy for GPM profile ${profileId}: ${detail}`);
         }
@@ -228,7 +229,7 @@ export class ProxiesService {
       try {
         await updateGpmProfile(profileId, { raw_proxy: '' });
       } catch (err) {
-        const detail = err instanceof Error ? err.message : String(err);
+        const detail = errorMessage(err);
         // eslint-disable-next-line no-console
         console.warn(`Failed to clear raw_proxy for GPM profile ${profileId}: ${detail}`);
       }

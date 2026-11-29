@@ -1,7 +1,8 @@
 import { Clapperboard, Copy, Film, ImageIcon, Replace, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { ManualMotionMode, ManualSceneItem, MotionClipProvider } from '../../api/manualVideo'
+import type { ManualMotionMode, ManualSceneItem } from '../../api/manualVideo'
+import type { MediaBrowserProvider } from '../../types/prompt'
 import { fetchPromptSettings } from '../../api/prompts'
 import { useAbortableEffect } from '../../hooks'
 import { cn } from '../../lib/cn'
@@ -14,11 +15,11 @@ const CLIP_SEC = 8
 const INTERLEAVED_MIN_GAP_SEC = 90
 const INTERLEAVED_MAX_GAP_SEC = 150
 const MODES: ManualMotionMode[] = ['intro', 'interleaved', 'full', 'scenes']
-const PROVIDERS: MotionClipProvider[] = ['flow', 'muse', 'meta']
+const PROVIDERS: MediaBrowserProvider[] = ['flow', 'muse', 'meta']
 /** Remembered per browser: the last clip maker picked in this step. Unset → the "Tạo video" choice in Settings. */
 const PROVIDER_STORAGE_KEY = 'motion.clipProvider'
 
-function readStoredProvider(): MotionClipProvider | null {
+function readStoredProvider(): MediaBrowserProvider | null {
   try {
     const value = window.localStorage.getItem(PROVIDER_STORAGE_KEY)
     return value === 'muse' || value === 'flow' || value === 'meta' ? value : null
@@ -27,7 +28,7 @@ function readStoredProvider(): MotionClipProvider | null {
   }
 }
 
-function storeProvider(provider: MotionClipProvider): void {
+function storeProvider(provider: MediaBrowserProvider): void {
   try {
     window.localStorage.setItem(PROVIDER_STORAGE_KEY, provider)
   } catch {
@@ -88,7 +89,7 @@ export interface MotionStepProps {
   /** True while clips are being made on this project. */
   working: boolean
   disabled: boolean
-  onGenerate: (mode: ManualMotionMode, indexes: number[] | undefined, provider: MotionClipProvider) => void
+  onGenerate: (mode: ManualMotionMode, indexes: number[] | undefined, provider: MediaBrowserProvider) => void
   onRemove: (index: number) => void
   /** When set, each scene gets a "replace clip" button that takes an mp4 from disk. */
   onReplace?: (index: number, file: File) => void
@@ -112,7 +113,7 @@ export function MotionStep({
   const [scenes, setScenes] = useState<ManualSceneItem[] | null>(null)
   const [mode, setMode] = useState<ManualMotionMode>(motionDefault === 'none' ? 'intro' : motionDefault)
   const [picked, setPicked] = useState<Set<number>>(() => new Set())
-  const [provider, setProvider] = useState<MotionClipProvider>(() => readStoredProvider() ?? 'flow')
+  const [provider, setProvider] = useState<MediaBrowserProvider>(() => readStoredProvider() ?? 'flow')
 
   // No choice made in this browser yet: start on the clip maker picked in Settings → Công cụ AI.
   useAbortableEffect(async (signal) => {
@@ -121,7 +122,7 @@ export function MotionStep({
     if (!signal.aborted && !readStoredProvider()) setProvider(item.defaultVideoProvider)
   }, [])
 
-  function pickProvider(value: MotionClipProvider) {
+  function pickProvider(value: MediaBrowserProvider) {
     setProvider(value)
     storeProvider(value)
   }

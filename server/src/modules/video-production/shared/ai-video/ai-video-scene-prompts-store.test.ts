@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, test } from 'node:test';
-import { findOverlappingScenes } from './ai-video-scene-prompts-store.js';
+import {
+  findOverlappingScenes,
+  persistAiScenePromptsFile,
+  readAiScenePromptsFile,
+  readAiScenePromptsFileSync,
+  resolveAiScenePromptsFilePath,
+  saveAiScenePromptsFile,
+} from './ai-video-scene-prompts-store.js';
 import type { AiVideoScenePrompt } from './ai-video.types.js';
 
 function scene(startTime: string, endTime: string): AiVideoScenePrompt {
@@ -55,4 +65,48 @@ describe('findOverlappingScenes', () => {
     assert.deepEqual(findOverlappingScenes([]), []);
     assert.deepEqual(findOverlappingScenes([scene('00:00:00,000', '00:00:05,000')]), []);
   });
+});
+
+describe('scene file read / save', () => {
+  function withWorkDir(run: (workDir: string) => Promise<void> | void) {
+    return async () => {
+      const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scenes-'));
+      try {
+        await run(workDir);
+      } finally {
+        fs.rmSync(workDir, { recursive: true, force: true });
+      }
+    };
+  }
+
+  test('missing file reads as null', withWorkDir(async workDir => {
+    assert.equal(readAiScenePromptsFileSync(workDir), null);
+    assert.equal(await readAiScenePromptsFile(workDir), null);
+  }));
+
+  test('a file without a scenes array reads as null', withWorkDir(async workDir => {
+    fs.writeFileSync(resolveAiScenePromptsFilePath(workDir), JSON.stringify({ youtubeVideoId: 'x' }));
+    assert.equal(readAiScenePromptsFileSync(workDir), null);
+    assert.equal(await readAiScenePromptsFile(workDir), null);
+  }));
+
+  test('invalid JSON throws', withWorkDir(async workDir => {
+    fs.writeFileSync(resolveAiScenePromptsFilePath(workDir), '{not json');
+    assert.throws(() => readAiScenePromptsFileSync(workDir));
+    await assert.rejects(readAiScenePromptsFile(workDir));
+  }));
+
+  test('save keeps generatedAt and updates sceneCount', withWorkDir(async workDir => {
+    await persistAiScenePromptsFile(workDir, 'vid', [scene('00:00:00,000', '00:00:05,000')]);
+    const file = readAiScenePromptsFileSync(workDir)!;
+    file.scenes.push(scene('00:00:05,000', '00:00:09,000'));
+    file.scenes[0]!.videoPath = 'videos/scene-001.mp4';
+    saveAiScenePromptsFile(workDir, file);
+
+    const saved = (await readAiScenePromptsFile(workDir))!;
+    assert.equal(saved.generatedAt, file.generatedAt);
+    assert.equal(saved.youtubeVideoId, 'vid');
+    assert.equal(saved.sceneCount, 2);
+    assert.equal(saved.scenes[0]!.videoPath, 'videos/scene-001.mp4');
+  }));
 });

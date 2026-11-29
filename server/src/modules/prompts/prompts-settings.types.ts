@@ -1,4 +1,4 @@
-import type { LlmTextProvider, ImageBrowserProvider, VideoBrowserProvider } from '../llm-browser/core/types.js';
+import type { LlmTextProvider, MediaBrowserProvider } from '../llm-browser/core/types.js';
 
 export interface PromptsSettings {
   /** Text LLM for general content (JSON chats, transcript updates, What-If, playground). */
@@ -18,9 +18,9 @@ export interface PromptsSettings {
   scenePromptChromeProfileId: string | null;
   metadataChromeProfileId: string | null;
   /** Character reference image generation (Flow / Meta). */
-  defaultReferenceImageProvider: ImageBrowserProvider;
+  defaultReferenceImageProvider: MediaBrowserProvider;
   /** Scene slide image generation (Flow / Meta). */
-  defaultSceneImageProvider: ImageBrowserProvider;
-  defaultThumbnailProvider: ImageBrowserProvider;
-  defaultVideoProvider: VideoBrowserProvider;
+  defaultSceneImageProvider: MediaBrowserProvider;
+  defaultThumbnailProvider: MediaBrowserProvider;
+  defaultVideoProvider: MediaBrowserProvider;
 }

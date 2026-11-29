@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { LlmBrowserResponse, LlmTextProvider } from '../../../llm-browser/core/types.js';
@@ -55,7 +56,7 @@ async function removeIntermediateTranscriptFiles(srtPath: string): Promise<void>
       console.log(`[transcript-update] removed: ${filePath}`);
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
-        const detail = err instanceof Error ? err.message : String(err);
+        const detail = errorMessage(err);
         console.warn(`[transcript-update] failed to remove ${filePath}: ${detail}`);
       }
     }
@@ -231,7 +232,7 @@ export async function updateTranscriptWithLlm(
             options?.onProgress
           );
         } catch (err) {
-          const reason = err instanceof Error ? err.message : String(err);
+          const reason = errorMessage(err);
           console.warn(`[transcript-batch] batch ${batchIndex + 1}/${totalBatches} lỗi profile ${profile.name}: ${reason}`);
           results[batchIndex] = batches[batchIndex];
         }

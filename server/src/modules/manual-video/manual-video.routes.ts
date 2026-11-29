@@ -4,6 +4,7 @@ import { Readable } from 'node:stream';
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { mediaBrowserProviderSchema } from '../llm-browser/llm-browser.schema.js';
 import { customNarrationVoiceSchema } from '../voice/voice.schema.js';
 import { manualVideoService, scriptToText } from './manual-video.service.js';
 
@@ -134,7 +135,7 @@ export function createManualVideoRoutes() {
       z.object({
         mode: z.enum(['intro', 'full', 'interleaved', 'scenes']),
         indexes: z.array(z.number().int().min(0)).max(500).optional(),
-        provider: z.enum(['flow', 'muse', 'meta']).optional(),
+        provider: mediaBrowserProviderSchema.optional(),
       }),
     ),
     c => {

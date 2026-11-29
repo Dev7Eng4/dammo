@@ -1,26 +1,16 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { ensureDataDirs, resolveYoutubeChannelVideoDir } from '../config/paths.js';
 import { assertMediaFileComplete } from '../infrastructure/ffmpeg/ffmpeg-probe.js';
-import {
-  attachSceneImagePaths,
-  resolveAiScenePromptsFilePath,
-  scenesWithImagePaths,
-} from '../modules/video-production/shared/ai-video/index.js';
-import { AI_SLIDES_DIRNAME } from '../modules/video-production/shared/ai-video/ai-video.constants.js';
-import type { AiVideoScenePrompt, AiVideoScenePromptsFile } from '../modules/video-production/shared/ai-video/ai-video.types.js';
 import { OUTPUT_VIDEO_BASENAME } from '../modules/video-production/shared/render-core/output-artifacts.constants.js';
 import { createYoutubeProductionDestination } from '../modules/video-production/adapters/youtube-production-destination.adapter.js';
-import {
-  resolveVideoTypeStrategy,
-  type VisualAssets,
-} from '../modules/video-production/pipelines/reup-audio/strategies/index.js';
+import { resolveVideoTypeStrategy } from '../modules/video-production/pipelines/reup-audio/strategies/index.js';
+import { collectVisualAssetsFromDisk } from '../modules/video-production/pipelines/reup-audio/steps/assemble-from-prepared.js';
+import { findFirstExisting } from '../shared/fs/file-exists.js';
 import { createConsoleTaskLogger } from '../modules/video-production/pipelines/reup-audio/task-logger.js';
 import type { AssembleContext } from '../modules/video-production/pipelines/reup-audio/video-task.context.js';
 import { videoPrepareRepository } from '../modules/youtube-channels/video-prepare.repository.js';
 import { youtubeChannelsRepository } from '../modules/youtube-channels/youtube-channels.repository.js';
 import { resolveChannelAvatarForVideoAssembly } from '../modules/youtube-channels/resolve-channel-avatar.js';
-import { isAiSceneVideoType, type ReupAudioVideoType } from '../modules/youtube-channels/youtube-channels.types.js';
 import type { StoredYoutubeChannelType, YoutubeChannel } from '../modules/youtube-channels/youtube-channels.types.js';
 import { formatElapsedMs } from '../shared/timing/step-timer.js';
 import { pickReupChannels } from './lib/reup-channel-picker.js';
@@ -31,8 +21,6 @@ const ASSEMBLE_VIDEOS_PER_RUN = 1;
 const AUDIO_FILE = 'audio.mp3';
 /** Thử transcript đã qua LLM trước, fallback về cleaned SRT */
 const SUBTITLE_FILES = ['transcript.srt', 'transcript-updated.srt'];
-const CENTER_IMAGE_FILE = 'background.jpg';
-const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.bmp']);
 
 function isReupChannelType(type: StoredYoutubeChannelType): boolean {
   return isReupAudioFamilyType(type) || type === 'reup_video' || type === 'reup';
@@ -51,108 +39,12 @@ function resolveChannelsFromPick(
   return reupChannels.filter(channel => selectedIds.has(channel.id));
 }
 
-async function findFirstExisting(...paths: string[]): Promise<string | null> {
-  for (const p of paths) {
-    try {
-      await fs.access(p);
-      return p;
-    } catch {
-      // không tồn tại, thử tiếp
-    }
-  }
-  return null;
-}
-
-async function listAiSlideImages(slidesDir: string): Promise<string[]> {
-  try {
-    const entries = await fs.readdir(slidesDir, { withFileTypes: true });
-    return entries
-      .filter(entry => entry.isFile() && IMAGE_EXTENSIONS.has(path.extname(entry.name).toLowerCase()))
-      .map(entry => path.join(slidesDir, entry.name))
-      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
-  } catch {
-    return [];
-  }
-}
-
-function msToSrt(totalMs: number): string {
-  const ms = Math.max(0, Math.round(totalMs));
-  const hours = Math.floor(ms / 3_600_000);
-  const minutes = Math.floor((ms % 3_600_000) / 60_000);
-  const seconds = Math.floor((ms % 60_000) / 1_000);
-  const millis = ms % 1_000;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(millis).padStart(3, '0')}`;
-}
-
-async function loadAiScenesForAssemble(workDir: string): Promise<AiVideoScenePrompt[]> {
-  const promptsPath = resolveAiScenePromptsFilePath(workDir);
-  try {
-    const raw = await fs.readFile(promptsPath, 'utf8');
-    const parsed = JSON.parse(raw) as AiVideoScenePromptsFile;
-    if (Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
-      const withPaths = await attachSceneImagePaths(parsed.scenes, workDir);
-      return withPaths;
-    }
-  } catch {
-    // fall through to folder-only fallback
-  }
-
-  const imagePaths = await listAiSlideImages(path.join(workDir, AI_SLIDES_DIRNAME));
-  const slideSec = 5;
-  return imagePaths.map((imagePath, index) => {
-    const startMs = index * slideSec * 1_000;
-    const endMs = (index + 1) * slideSec * 1_000;
-    return {
-      prompt: '',
-      startTime: msToSrt(startMs),
-      endTime: msToSrt(endMs),
-      path: path.relative(workDir, imagePath).split(path.sep).join('/'),
-    };
-  });
-}
-
 interface AssembleResult {
   channelName: string;
   videoId: string;
   status: 'created' | 'skipped' | 'failed';
   reason?: string;
   outputPath?: string;
-}
-
-/**
- * Inputs the pipeline would have produced in earlier steps, recovered from the
- * already-prepared video folder. Returns the names of anything still missing so
- * the caller can report a single actionable reason.
- */
-async function collectVisualAssetsFromDisk(
-  workDir: string,
-  videoType: ReupAudioVideoType,
-  backgroundImage: string,
-): Promise<{ assets: VisualAssets; missingFiles: string[] }> {
-  const assets: VisualAssets = {};
-  const missingFiles: string[] = [];
-
-  if (isAiSceneVideoType(videoType)) {
-    const scenes = await loadAiScenesForAssemble(workDir);
-    if (scenesWithImagePaths(scenes).length === 0) {
-      missingFiles.push(`${AI_SLIDES_DIRNAME}/*.jpg`);
-    } else {
-      assets.aiScenePrompts = scenes;
-    }
-    return { assets, missingFiles };
-  }
-
-  if (backgroundImage === 'one_image') {
-    const centerImagePath = path.join(workDir, CENTER_IMAGE_FILE);
-    try {
-      await fs.access(centerImagePath);
-      assets.heroImagePath = centerImagePath;
-    } catch {
-      missingFiles.push(CENTER_IMAGE_FILE);
-    }
-  }
-
-  return { assets, missingFiles };
 }
 
 async function main() {

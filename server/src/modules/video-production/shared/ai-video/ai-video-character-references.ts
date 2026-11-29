@@ -1,18 +1,14 @@
+import { fileExists } from '../../../../shared/fs/file-exists.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { FlowToolVisual } from '../../../llm-browser/flow/flow.types.js';
-import type { MetaConcurrencyMode, MetaMediaBatchJob } from '../../../llm-browser/meta/meta.types.js';
 import { AppError } from '../../../../shared/http/errors.js';
-import { closeChromeProfiles } from '../../../chrome-profiles/chrome-profile.runner.js';
 import { chromeProfilesService } from '../../../chrome-profiles/chrome-profiles.service.js';
-import { generateImagesViaToolWithFailover } from '../../../llm-browser/flow/flow-profile-failover.js';
 import { llmBrowserService } from '../../../llm-browser/text/text.service.js';
-import { metaBrowserService } from '../../../llm-browser/meta/meta.service.js';
-import { generateImagesWithMuse } from '../../../llm-browser/muse/muse-image-batch.js';
 import { executePromptTemplate } from '../../../prompts/prompts.file-store.js';
 import { promptsSettingsService } from '../../../prompts/prompts-settings.service.js';
 import type { PromptLanguage } from '../../../prompts/prompts.types.js';
 import { persistLlmParseFailure } from '../meta/persist-llm-failure.js';
+import { generateImageFiles } from '../image-generation/image-file-batch.js';
 import { emitDetailLog } from '../video-log.js';
 import {
   AI_VIDEO_CHARACTER_DESIGN_MAX_PROMPT_CHARS,
@@ -35,7 +31,6 @@ import type {
 import { contentTaskProvider } from '../../../prompts/content-task.js';
 
 const MAX_LLM_RETRIES = 3;
-const FLOW_TOOL_TIMEOUT_MS = 300_000;
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const;
 
 export interface GenerateCharacterReferencesInput {
@@ -99,15 +94,6 @@ export async function persistCharacterReferencesFile(
   const payload = buildCharacterReferencesFile(youtubeVideoId, characters);
   await fs.writeFile(filePath, JSON.stringify(payload, null, 2), 'utf8');
   return filePath;
-}
-
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 async function findExistingCharacterImage(
@@ -214,104 +200,6 @@ async function generateCharacterPromptsViaLlm(
   );
 }
 
-async function generateCharacterImagesViaFlow(
-  characters: AiVideoCharacterReference[],
-  imageReferencesDir: string,
-  log: (msg: string) => void,
-  excludeProfileIds: string[],
-): Promise<{ generatedCount: number; failedCount: number }> {
-  let generatedCount = 0;
-  let failedCount = 0;
-
-  for (const character of characters) {
-    const name = sanitizeCharacterId(character.id);
-    const outputPath = path.join(imageReferencesDir, `${name}.jpg`);
-    if (await findExistingCharacterImage(imageReferencesDir, character.id)) {
-      continue;
-    }
-
-    const visuals: FlowToolVisual[] = [{ name, prompt: character.prompt }];
-    log(`[ai-video] Flow character image → ${name}`);
-
-    try {
-      await generateImagesViaToolWithFailover(
-        visuals,
-        {
-          outputDir: imageReferencesDir,
-          timeoutMs: FLOW_TOOL_TIMEOUT_MS,
-        },
-        { excludeProfileIds },
-      );
-      if (await fileExists(outputPath)) {
-        generatedCount += 1;
-      } else {
-        failedCount += 1;
-      }
-    } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
-      log(`[ai-video] Flow character image failed for ${name}: ${reason}`);
-      failedCount += 1;
-    }
-  }
-
-  return { generatedCount, failedCount };
-}
-
-async function generateCharacterImagesViaMeta(
-  characters: AiVideoCharacterReference[],
-  imageReferencesDir: string,
-  log: (msg: string) => void,
-  mode: MetaConcurrencyMode,
-): Promise<{ generatedCount: number; failedCount: number }> {
-  const jobs: MetaMediaBatchJob[] = [];
-  for (const character of characters) {
-    const name = sanitizeCharacterId(character.id);
-    if (await findExistingCharacterImage(imageReferencesDir, character.id)) continue;
-    jobs.push({
-      id: name,
-      prompt: character.prompt,
-      outputDir: imageReferencesDir,
-      fileName: `${name}.jpg`,
-      mediaKind: 'image',
-    });
-  }
-
-  if (jobs.length === 0) {
-    return { generatedCount: 0, failedCount: 0 };
-  }
-
-  const result = await metaBrowserService.generateMediaBatch(jobs, {
-    concurrency: mode,
-    onLog: log,
-  });
-  return {
-    generatedCount: result.generatedCount,
-    failedCount: result.failedCount,
-  };
-}
-
-/** Muse: the missing character images at once, on 3 tabs per profile ticked Muse in LLM Image. */
-async function generateCharacterImagesViaMuse(
-  characters: AiVideoCharacterReference[],
-  imageReferencesDir: string,
-  log: (msg: string) => void,
-): Promise<{ generatedCount: number; failedCount: number }> {
-  const missing: AiVideoCharacterReference[] = [];
-  for (const character of characters) {
-    if (!(await findExistingCharacterImage(imageReferencesDir, character.id))) missing.push(character);
-  }
-  if (missing.length === 0) return { generatedCount: 0, failedCount: 0 };
-
-  const result = await generateImagesWithMuse(
-    missing.map(character => {
-      const name = sanitizeCharacterId(character.id);
-      return { id: name, prompt: character.prompt, outputDir: imageReferencesDir, fileName: `${name}.jpg` };
-    }),
-    { onLog: log },
-  );
-  return { generatedCount: result.generatedCount, failedCount: result.failedCount };
-}
-
 async function attachCharacterImagePaths(
   characters: AiVideoCharacterReference[],
   workDir: string,
@@ -396,36 +284,25 @@ export async function generateCharacterReferenceImagesFromList(
     );
 
     if (pendingCount > 0) {
-      if (imageProvider === 'flow') {
-        const excludeProfileIds = input.excludeFlowProfileIds ?? [];
-        const mains = chromeProfilesService.listProfilesForLlm('image', 'flow', { excludeIds: excludeProfileIds });
-        log(`[ai-video] Flow character images via Flow profile(s): ${mains.map(p => p.name).join(', ')}`);
-        try {
-          const flowResult = await generateCharacterImagesViaFlow(
-            characters,
-            imageReferencesDir,
-            log,
-            excludeProfileIds,
-          );
-          generatedCount = flowResult.generatedCount;
-          failedCount = flowResult.failedCount;
-        } finally {
-          await closeChromeProfiles(mains.map(profile => profile.id));
-        }
-      } else if (imageProvider === 'muse') {
-        const museResult = await generateCharacterImagesViaMuse(characters, imageReferencesDir, log);
-        generatedCount = museResult.generatedCount;
-        failedCount = museResult.failedCount;
-      } else {
-        const metaResult = await generateCharacterImagesViaMeta(
-          characters,
-          imageReferencesDir,
-          log,
-          metaConcurrency,
-        );
-        generatedCount = metaResult.generatedCount;
-        failedCount = metaResult.failedCount;
+      const missing: AiVideoCharacterReference[] = [];
+      for (const character of characters) {
+        if (!(await findExistingCharacterImage(imageReferencesDir, character.id))) missing.push(character);
       }
+      const result = await generateImageFiles(
+        missing.map(character => ({
+          id: sanitizeCharacterId(character.id),
+          prompt: character.prompt,
+          outputDir: imageReferencesDir,
+        })),
+        {
+          provider: imageProvider,
+          metaConcurrency,
+          ...(input.excludeFlowProfileIds?.length ? { excludeFlowProfileIds: input.excludeFlowProfileIds } : {}),
+          onLog: log,
+        },
+      );
+      generatedCount = result.saved.length;
+      failedCount = result.failed.length;
     }
   } else {
     log('[ai-video] No characters to generate images for');

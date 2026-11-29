@@ -1,10 +1,15 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import path from 'node:path';
-import type { ImageBrowserProvider } from '../../../llm-browser/core/types.js';
-import { AppError } from '../../../../shared/http/errors.js';
+import type { MediaBrowserProvider, LlmBrowserResponse } from '../../../llm-browser/core/types.js';
+import { AppError, isAppError } from '../../../../shared/http/errors.js';
 import { chromeProfilesService, profileHasLlm } from '../../../chrome-profiles/chrome-profiles.service.js';
 import type { ChromeProfile } from '../../../chrome-profiles/chrome-profiles.types.js';
 import { FLOW_MAX_RETRIES, runWithFlowRetries, type FlowRetryProgress } from '../../../llm-browser/flow/flow-retry.js';
-import { isMetaProfileQuotaExhausted } from '../../../llm-browser/meta/meta-quota.js';
+import {
+  isMetaProfileQuotaExhausted,
+  isMetaQuotaExhaustedError,
+  markMetaProfileQuotaExhausted,
+} from '../../../llm-browser/meta/meta-quota.js';
 import { metaBrowserService } from '../../../llm-browser/meta/meta.service.js';
 import { museBrowserService } from '../../../llm-browser/muse/muse.service.js';
 import { promptsSettingsService } from '../../../prompts/prompts-settings.service.js';
@@ -39,7 +44,7 @@ export interface RunFlowImageGenerationsOptions extends FlowProfileOptions {
 
 export interface RunBrowserImageGenerationsOptions extends RunFlowImageGenerationsOptions {
   /** Defaults to `promptsSettings.defaultThumbnailProvider`. */
-  provider?: ImageBrowserProvider;
+  provider?: MediaBrowserProvider;
 }
 
 export interface RunFlowImageGenerationOptions extends FlowProfileOptions {
@@ -51,7 +56,7 @@ export interface RunFlowImageGenerationOptions extends FlowProfileOptions {
 
 export interface RunBrowserImageGenerationOptions extends RunFlowImageGenerationOptions {
   /** Defaults to `promptsSettings.defaultThumbnailProvider`. */
-  provider?: ImageBrowserProvider;
+  provider?: MediaBrowserProvider;
 }
 
 export interface FlowImageGenerationResult {
@@ -61,7 +66,7 @@ export interface FlowImageGenerationResult {
 
 export type BrowserImageGenerationResult = FlowImageGenerationResult;
 
-export function resolveThumbnailImageProvider(provider?: ImageBrowserProvider): ImageBrowserProvider {
+export function resolveThumbnailImageProvider(provider?: MediaBrowserProvider): MediaBrowserProvider {
   return provider ?? promptsSettingsService.get().defaultThumbnailProvider;
 }
 
@@ -103,15 +108,6 @@ export function listMetaImageProfiles(preferredId?: string): { profiles: ChromeP
     profiles: ordered.filter(profile => !isMetaProfileQuotaExhausted(profile.id)),
     exhausted: ordered.filter(profile => isMetaProfileQuotaExhausted(profile.id)),
   };
-}
-
-/**
- * Profile for Meta: the given one, else the first profile with Meta ticked that still has quota,
- * else (no Meta profile set up) the Flow profile as before.
- */
-function resolveMetaProfile(options?: FlowProfileOptions): ChromeProfile {
-  if (options?.profileId) return chromeProfilesService.getById(options.profileId);
-  return listMetaImageProfiles().profiles[0] ?? resolveFlowProfile();
 }
 
 /**
@@ -209,137 +205,138 @@ export async function runFlowImageGeneration(
   return result;
 }
 
-async function runMetaImageGenerations(
-  outputDir: string,
-  jobs: BrowserImageJob[],
-  options?: RunBrowserImageGenerationsOptions,
-): Promise<BrowserImageGenerationResult[]> {
-  const profile = resolveMetaProfile(options);
-  const debugScreenshotPath = path.join(outputDir, 'meta-debug.png');
-  const results: BrowserImageGenerationResult[] = [];
-
-  console.log(
-    `[hero-image] Mở Chrome main profile ${profile.name} cho Meta AI (${jobs.length} job(s))...`,
-  );
-
-  const progress: HeroImageProgress = {
-    attempt: 1,
-    profileId: profile.id,
-    profileName: profile.name,
-    status: 'started',
-  };
-  options?.onProgress?.(progress);
-
-  try {
-    for (let jobIndex = 0; jobIndex < jobs.length; jobIndex += 1) {
-      const job = jobs[jobIndex]!;
-      const promptUsed = buildFlowPrompt(job.prompt);
-      const logPrefix = job.logPrefix ?? `[hero-image] meta job ${jobIndex + 1}/${jobs.length}`;
-      const failureCode = job.failureCode ?? 'META_IMAGE_FAILED';
-
-      options?.onJobProgress?.(jobIndex, progress);
-      console.log(`${logPrefix}: generating via Meta AI...`);
-
-      try {
-        const response = await metaBrowserService.generateMedia(profile.id, promptUsed, {
-          mediaKind: 'image',
-          aspectRatio: '16:9',
-          outputDir,
-          fileName: job.fileName,
-          debugScreenshotPath,
-          timeoutMs: META_IMAGE_TIMEOUT_MS,
-          ...(job.referenceImagePaths?.length ? { referenceImagePaths: job.referenceImagePaths } : {}),
-          ...(job.skipResize ? { skipResize: true } : {}),
-        });
-
-        const savedPath = response.mediaAssets?.find(asset => asset.localPath)?.localPath;
-        if (!savedPath) {
-          throw new AppError(
-            job.buildFailureMessage?.('no local image path returned', 1) ??
-              'Meta image generation produced no local file',
-            502,
-            failureCode,
-          );
-        }
-
-        console.log(`${logPrefix} saved: ${savedPath} (${response.elapsedMs}ms)`);
-        results.push({ imagePath: savedPath, promptUsed });
-      } catch (err) {
-        if (err instanceof AppError) throw err;
-        const reason = err instanceof Error ? err.message : String(err);
-        throw new AppError(
-          job.buildFailureMessage?.(reason, 1) ?? `Meta image generation failed: ${reason}`,
-          502,
-          failureCode,
-        );
-      }
-    }
-
-    return results;
-  } finally {
-    await chromeProfilesService.closeProfiles([profile.id]);
-  }
+/** Meta AI / Muse: one image per call on one Chrome profile, the next profile taking over when needed. */
+interface ProfileImageProvider {
+  label: string;
+  logTag: string;
+  defaultFailureCode: string;
+  /** Profiles to try, in order (the preferred one first). */
+  listProfiles(preferredId?: string): ChromeProfile[];
+  generate(profileId: string, prompt: string, job: BrowserImageJob, outputDir: string): Promise<LlmBrowserResponse>;
+  /** The profile cannot make images now (out of quota, logged out): move on to the next one. */
+  isProfileUnusable(err: unknown, profileId: string): boolean;
 }
 
-/** Muse: one image at a time on the given profile or the first one ticked Muse in LLM Image. */
-async function runMuseImageGenerations(
+function withPreferredFirst(profiles: ChromeProfile[], preferredId?: string): ChromeProfile[] {
+  if (!preferredId) return profiles;
+  const preferred = profiles.find(profile => profile.id === preferredId) ?? chromeProfilesService.getById(preferredId);
+  return [preferred, ...profiles.filter(profile => profile.id !== preferredId)];
+}
+
+const META_IMAGE_PROVIDER: ProfileImageProvider = {
+  label: 'Meta AI',
+  logTag: 'meta',
+  defaultFailureCode: 'META_IMAGE_FAILED',
+  listProfiles: preferredId => {
+    const profiles = withPreferredFirst(listMetaImageProfiles(preferredId).profiles, preferredId);
+    // No Meta profile set up (or all out of quota): the Flow profile, as before.
+    return profiles.length > 0 ? profiles : [resolveFlowProfile()];
+  },
+  generate: (profileId, prompt, job, outputDir) =>
+    metaBrowserService.generateMedia(profileId, prompt, {
+      mediaKind: 'image',
+      aspectRatio: '16:9',
+      outputDir,
+      fileName: job.fileName,
+      debugScreenshotPath: path.join(outputDir, 'meta-debug.png'),
+      timeoutMs: META_IMAGE_TIMEOUT_MS,
+      ...(job.referenceImagePaths?.length ? { referenceImagePaths: job.referenceImagePaths } : {}),
+      ...(job.skipResize ? { skipResize: true } : {}),
+    }),
+  isProfileUnusable: (err, profileId) => {
+    if (!isMetaQuotaExhaustedError(err)) return false;
+    markMetaProfileQuotaExhausted(profileId);
+    return true;
+  },
+};
+
+const MUSE_IMAGE_PROVIDER: ProfileImageProvider = {
+  label: 'Muse',
+  logTag: 'muse',
+  defaultFailureCode: 'MUSE_IMAGE_FAILED',
+  listProfiles: preferredId => {
+    const profiles = withPreferredFirst(chromeProfilesService.listProfilesForLlm('image', 'muse'), preferredId);
+    return profiles.length > 0 ? profiles : [chromeProfilesService.requireProfileForLlm('image', 'muse')];
+  },
+  generate: (profileId, prompt, job, outputDir) =>
+    museBrowserService.generateImage(prompt, {
+      profileId,
+      outputDir,
+      fileName: job.fileName,
+      debugScreenshotPath: path.join(outputDir, 'muse-debug.png'),
+      ...(job.referenceImagePaths?.length ? { referenceImagePaths: job.referenceImagePaths } : {}),
+      ...(job.skipResize ? { skipResize: true } : {}),
+    }),
+  isProfileUnusable: err => isAppError(err) && err.code === 'MUSE_NOT_LOGGED_IN',
+};
+
+async function runProfileImageGenerations(
+  provider: ProfileImageProvider,
   outputDir: string,
   jobs: BrowserImageJob[],
   options?: RunBrowserImageGenerationsOptions,
 ): Promise<BrowserImageGenerationResult[]> {
-  const profile = options?.profileId
-    ? chromeProfilesService.getById(options.profileId)
-    : chromeProfilesService.requireProfileForLlm('image', 'muse');
+  const profiles = provider.listProfiles(options?.profileId);
+  let profileIndex = 0;
+  const opened = new Set<string>();
   const results: BrowserImageGenerationResult[] = [];
-  const progress: HeroImageProgress = {
+
+  const progressFor = (profile: ChromeProfile): HeroImageProgress => ({
     attempt: 1,
     profileId: profile.id,
     profileName: profile.name,
     status: 'started',
-  };
+  });
+  let progress = progressFor(profiles[0]!);
+  console.log(`[hero-image] Mở Chrome profile ${profiles[0]!.name} cho ${provider.label} (${jobs.length} job(s))...`);
   options?.onProgress?.(progress);
 
   try {
     for (let jobIndex = 0; jobIndex < jobs.length; jobIndex += 1) {
       const job = jobs[jobIndex]!;
       const promptUsed = buildFlowPrompt(job.prompt);
-      const logPrefix = job.logPrefix ?? `[hero-image] muse job ${jobIndex + 1}/${jobs.length}`;
-      const failureCode = job.failureCode ?? 'MUSE_IMAGE_FAILED';
-      options?.onJobProgress?.(jobIndex, progress);
-      console.log(`${logPrefix}: generating via Muse...`);
-
-      try {
-        const response = await museBrowserService.generateImage(promptUsed, {
-          profileId: profile.id,
-          outputDir,
-          fileName: job.fileName,
-          debugScreenshotPath: path.join(outputDir, 'muse-debug.png'),
-          ...(job.referenceImagePaths?.length ? { referenceImagePaths: job.referenceImagePaths } : {}),
-          ...(job.skipResize ? { skipResize: true } : {}),
-        });
-        const savedPath = response.mediaAssets?.find(asset => asset.localPath)?.localPath;
-        if (!savedPath) {
-          throw new AppError(
-            job.buildFailureMessage?.('no local image path returned', 1) ?? 'Muse image generation produced no local file',
-            502,
-            failureCode,
-          );
-        }
-        console.log(`${logPrefix} saved: ${savedPath} (${response.elapsedMs}ms)`);
-        results.push({ imagePath: savedPath, promptUsed });
-      } catch (err) {
-        if (err instanceof AppError) throw err;
-        const reason = err instanceof Error ? err.message : String(err);
-        throw new AppError(
-          job.buildFailureMessage?.(reason, 1) ?? `Muse image generation failed: ${reason}`,
+      const logPrefix = job.logPrefix ?? `[hero-image] ${provider.logTag} job ${jobIndex + 1}/${jobs.length}`;
+      const failureCode = job.failureCode ?? provider.defaultFailureCode;
+      const fail = (reason: string): AppError =>
+        new AppError(
+          job.buildFailureMessage?.(reason, 1) ?? `${provider.label} image generation failed: ${reason}`,
           502,
           failureCode,
         );
+
+      options?.onJobProgress?.(jobIndex, progress);
+      console.log(`${logPrefix}: generating via ${provider.label}...`);
+
+      for (;;) {
+        const profile = profiles[profileIndex];
+        if (!profile) throw fail(`no usable ${provider.label} Chrome profile left`);
+        opened.add(profile.id);
+        try {
+          const response = await provider.generate(profile.id, promptUsed, job, outputDir);
+          const savedPath = response.mediaAssets?.find(asset => asset.localPath)?.localPath;
+          if (!savedPath) throw fail('no local image path returned');
+          console.log(`${logPrefix} saved: ${savedPath} (${response.elapsedMs}ms)`);
+          results.push({ imagePath: savedPath, promptUsed });
+          break;
+        } catch (err) {
+          if (provider.isProfileUnusable(err, profile.id) && profileIndex + 1 < profiles.length) {
+            profileIndex += 1;
+            const next = profiles[profileIndex]!;
+            console.warn(`${logPrefix}: ${profile.name} cannot make ${provider.label} images now (${errorMessage(err)}) → ${next.name}`);
+            await chromeProfilesService.closeProfiles([profile.id]);
+            opened.delete(profile.id);
+            progress = progressFor(next);
+            options?.onProgress?.(progress);
+            continue;
+          }
+          if (err instanceof AppError) throw err;
+          throw fail(errorMessage(err));
+        }
       }
     }
     return results;
   } finally {
-    await chromeProfilesService.closeProfiles([profile.id]);
+    await chromeProfilesService.closeProfiles([...opened]);
   }
 }
 
@@ -353,12 +350,8 @@ export async function runBrowserImageGenerations(
   options?: RunBrowserImageGenerationsOptions,
 ): Promise<BrowserImageGenerationResult[]> {
   const provider = resolveThumbnailImageProvider(options?.provider);
-  if (provider === 'meta') {
-    return runMetaImageGenerations(outputDir, jobs, options);
-  }
-  if (provider === 'muse') {
-    return runMuseImageGenerations(outputDir, jobs, options);
-  }
+  if (provider === 'meta') return runProfileImageGenerations(META_IMAGE_PROVIDER, outputDir, jobs, options);
+  if (provider === 'muse') return runProfileImageGenerations(MUSE_IMAGE_PROVIDER, outputDir, jobs, options);
   return runFlowImageGenerations(outputDir, jobs, options);
 }
 

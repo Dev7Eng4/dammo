@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs';
 import { resolveVoicevoxDefaultSpeaker, resolveVoicevoxUrl } from '../../infrastructure/tts/voice-settings.store.js';
 import { env } from '../../config/env.js';
@@ -160,7 +161,7 @@ export const videoAgentService = {
         url: resolveVoicevoxUrl(),
         defaultSpeaker: resolveVoicevoxDefaultSpeaker(),
         speakers: [],
-        error: err instanceof Error ? err.message : String(err),
+        error: errorMessage(err),
       };
     }
   },

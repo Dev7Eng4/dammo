@@ -1,3 +1,4 @@
+import { sceneImageRelativePath } from '../video-production/shared/ai-video/ai-video-scene-files.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,14 +14,13 @@ import {
 } from '../video-production/shared/ai-video/ai-video-channel-mascots.js';
 import { parseVideoMetaContent } from '../video-production/shared/meta/metadata.types.js';
 import {
-  AI_SLIDES_DIRNAME,
   IMAGE_REFERENCES_DIRNAME,
-  findOverlappingScenes,
+  readAiScenePromptsFileSync,
+  saveAiScenePromptsFile,
   generateAiSceneSlideImages,
   generateCharacterReferenceImagesFromList,
   isTitleScene,
   loadAiRenderConfig,
-  resolveAiScenePromptsFilePath,
   resolveCharacterReferencesFilePath,
   sanitizeCharacterId,
   sceneDurationSec,
@@ -153,26 +153,11 @@ function dropSceneClips(workDir: string, sceneIndexes: number[]): void {
     delete scene.videoPath;
     changed = true;
   }
-  if (changed) writeJson(resolveAiScenePromptsFilePath(workDir), file);
+  if (changed) saveAiScenePromptsFile(workDir, file);
 }
 
 function readScenePromptsFile(workDir: string): AiVideoScenePromptsFile | null {
-  const filePath = resolveAiScenePromptsFilePath(workDir);
-  if (!fs.existsSync(filePath)) return null;
-
-  const raw = readJson<AiVideoScenePromptsFile>(filePath);
-  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.scenes)) {
-    return null;
-  }
-
-  const overlaps = findOverlappingScenes(raw.scenes);
-  if (overlaps.length > 0) {
-    console.warn(
-      `[video-production-ui] ${filePath}: ${overlaps.length} scene overlap — possible duplicate prompts (scene #${overlaps[0].index + 1} starts ${overlaps[0].startTime} < ${overlaps[0].previousEndTime})`,
-    );
-  }
-
-  return raw;
+  return readAiScenePromptsFileSync(workDir, { warnOverlapsAs: '[video-production-ui]' });
 }
 
 function readCharacterReferencesFile(workDir: string): AiVideoCharacterReferencesFile | null {
@@ -520,7 +505,7 @@ export class VideoProductionUiService {
       }
     }
 
-    writeJson(resolveAiScenePromptsFilePath(workDir), file);
+    saveAiScenePromptsFile(workDir, file);
 
     const scenesBasePath = basePath.replace(/\/scenes\/\d+$/, '/scenes');
     return this.getScenes(safeChannelId, safeVideoId, scenesBasePath);
@@ -553,10 +538,7 @@ export class VideoProductionUiService {
       throw new AppError('Scene not found', 404, 'SCENE_NOT_FOUND');
     }
 
-    const relativePath = path.posix.join(
-      AI_SLIDES_DIRNAME,
-      `scene-${String(sceneIndex + 1).padStart(3, '0')}.jpg`,
-    );
+    const relativePath = sceneImageRelativePath(sceneIndex);
     const outputPath = path.join(workDir, relativePath);
     const tmpPath = path.join(
       os.tmpdir(),
@@ -579,7 +561,7 @@ export class VideoProductionUiService {
     });
 
     scene.path = relativePath;
-    writeJson(resolveAiScenePromptsFilePath(workDir), file);
+    saveAiScenePromptsFile(workDir, file);
     dropSceneClips(workDir, [sceneIndex]);
 
     const scenesBasePath = basePath.replace(/\/scenes\/\d+\/image$/, '/scenes');

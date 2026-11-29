@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Page, Locator } from 'playwright';
@@ -717,7 +718,7 @@ export function createFlowProviderHandler(): LlmBrowserProviderHandler {
       } catch (err) {
         stopPolling();
         void cdnSuccess.catch(() => undefined);
-        console.error(`[flow] receiveResponse failed: ${err instanceof Error ? err.message : String(err)}`);
+        console.error(`[flow] receiveResponse failed: ${errorMessage(err)}`);
         await captureDebugScreenshot(page, options?.debugScreenshotPath);
         if (err instanceof AppError) throw err;
         throw domTimeoutError(

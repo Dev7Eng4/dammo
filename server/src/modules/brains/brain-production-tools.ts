@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { env } from '../../config/env.js';
@@ -141,7 +142,7 @@ export const listVoicesTool: BrainTool = {
         ...speakers.map(s => `${s.name}: ${s.styles.map(style => `${style.name} (id ${style.id})`).join(', ')}`),
       ].join('\n');
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorMessage(err);
       ctx.pulse('error', `VOICEVOX không phản hồi: ${message.slice(0, 200)}`);
       return `VOICEVOX is not reachable (${message.slice(0, 200)}). Default speaker id is ${env.voicevoxSpeaker}. Recommend from past productions only and say the voice list could not be read.`;
     }
@@ -316,7 +317,7 @@ export const myChannelStatsTool: BrainTool = {
           );
         }
       } catch (err) {
-        lines.push(`LIVE data unavailable: ${(err instanceof Error ? err.message : String(err)).slice(0, 200)}`);
+        lines.push(`LIVE data unavailable: ${(errorMessage(err)).slice(0, 200)}`);
       }
     } else {
       lines.push('No UC channel id stored for this channel, so no live data.');

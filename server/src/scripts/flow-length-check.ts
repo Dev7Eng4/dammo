@@ -8,6 +8,7 @@
  *
  * Stop the app server first: a Chrome profile cannot be opened by two processes.
  */
+import { errorMessage } from '../shared/error-message.js';
 import { closeChromeProfiles } from '../modules/chrome-profiles/chrome-profile.runner.js';
 import { chromeProfilesService } from '../modules/chrome-profiles/chrome-profiles.service.js';
 import { flowBrowserService } from '../modules/llm-browser/flow/flow.service.js';
@@ -35,7 +36,7 @@ async function main() {
     console.log(result.after);
     console.log(`Length app đọc được: ${result.length ?? '-'}s`);
   } catch (error) {
-    console.error(`LỖI: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`LỖI: ${errorMessage(error)}`);
   }
   console.log(`READY: bảng cài đặt đang mở trong Chrome ${profile.name}. Giữ ${keepMinutes} phút rồi tự đóng (hoặc dừng lệnh).`);
   const stop = async () => {

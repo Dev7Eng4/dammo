@@ -161,6 +161,16 @@ export function srtTimestampToMs(timestamp: string): number {
   return ((hours * 60 + minutes) * 60 + seconds) * 1000 + millis;
 }
 
+/** Milliseconds → SRT timestamp `HH:MM:SS,mmm` (negative clamps to 0). */
+export function msToSrtTimestamp(totalMs: number): string {
+  const ms = Math.max(0, Math.round(totalMs));
+  const hours = Math.floor(ms / 3_600_000);
+  const minutes = Math.floor((ms % 3_600_000) / 60_000);
+  const seconds = Math.floor((ms % 60_000) / 1_000);
+  const millis = ms % 1_000;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(millis).padStart(3, '0')}`;
+}
+
 export function filterSrtBlocksByMaxDuration(blocks: SrtBlock[], maxMs: number): SrtBlock[] {
   if (maxMs <= 0) return [];
   return blocks.filter(block => srtTimestampToMs(block.start) < maxMs);

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import type { BrowserContext, Locator, Page } from 'playwright';
 import { AppError } from '../../../shared/http/errors.js';
 import { randomDelay } from '../../../infrastructure/browser/human-interaction.js';
@@ -95,7 +96,7 @@ export async function openGoogleSignInTab(
       log('openGoogleSignInTab: starter tab closed');
     } catch (err) {
       log(
-        `openGoogleSignInTab: starter close skipped — ${err instanceof Error ? err.message : String(err)}`,
+        `openGoogleSignInTab: starter close skipped — ${errorMessage(err)}`,
       );
     }
   } else {
@@ -130,7 +131,7 @@ export async function openGoogleSignInTab(
 
   await emailInput.click({ timeout: 15_000, force: true }).catch((err) => {
     log(
-      `openGoogleSignInTab: pre-focus click failed — ${err instanceof Error ? err.message : String(err)}`,
+      `openGoogleSignInTab: pre-focus click failed — ${errorMessage(err)}`,
     );
   });
   await randomDelay(800, 1_500);

@@ -1,3 +1,4 @@
+import type { MediaBrowserProvider } from '../types/prompt';
 import { API_V1 } from './config';
 import type { RemakeJob, RemakeProvider } from './scriptRemake';
 import { fetchJson, withSignal, type FetchOptions } from './http';
@@ -275,7 +276,7 @@ export function generateChannelVideoClips(
   videoId: string,
   mode: 'intro' | 'full' | 'interleaved' | 'scenes',
   indexes?: number[],
-  provider?: 'flow' | 'muse',
+  provider?: MediaBrowserProvider,
 ) {
   return fetchJson<ChannelVideoMotionState>(`${productionVideoBase(channelId, videoId)}/motion`, {
     method: 'POST',

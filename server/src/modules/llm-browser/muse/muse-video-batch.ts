@@ -1,4 +1,5 @@
-import fs from 'node:fs/promises';
+import { fileExists } from '../../../shared/fs/file-exists.js';
+import { errorMessage } from '../../../shared/error-message.js';
 import path from 'node:path';
 import { AppError, isAppError } from '../../../shared/http/errors.js';
 import { closeChromeProfile } from '../../chrome-profiles/chrome-profile.runner.js';
@@ -30,17 +31,6 @@ export interface MuseGenerateVideosOptions {
   onProgress?: (done: number, total: number, name: string, ok: boolean) => void;
 }
 
-async function exists(filePath: string): Promise<boolean> {
-  return fs
-    .access(filePath)
-    .then(() => true)
-    .catch(() => false);
-}
-
-function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
-
 /**
  * Animate scene images into clips with Muse, one at a time on the first Chrome profile with Muse ticked in
  * LLM Video (the next one takes over when a profile is not logged in). Clips already on disk are skipped.
@@ -69,7 +59,7 @@ export async function generateVideosFromImagesWithMuse(
 
   try {
     for (const job of jobs) {
-      if (await exists(path.join(outputDir, `${job.name}.mp4`))) {
+      if (await fileExists(path.join(outputDir, `${job.name}.mp4`))) {
         done += 1;
         continue;
       }
@@ -104,7 +94,7 @@ export async function generateVideosFromImagesWithMuse(
             profileIndex += 1;
             continue;
           }
-          const reason = reasonOf(err);
+          const reason = errorMessage(err);
           failed.push({ name: job.name, reason });
           if (isAppError(err) && err.code === 'MUSE_SERVICE_UNAVAILABLE') {
             serviceDown = `Muse video service unavailable: ${reason}`;
@@ -122,7 +112,7 @@ export async function generateVideosFromImagesWithMuse(
 
   const savedNames: string[] = [];
   for (const job of jobs) {
-    if (await exists(path.join(outputDir, `${job.name}.mp4`))) savedNames.push(job.name);
+    if (await fileExists(path.join(outputDir, `${job.name}.mp4`))) savedNames.push(job.name);
   }
   return { savedNames, failed };
 }

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -101,7 +102,7 @@ async function captureDebugScreenshot(page: Page, debugPath?: string): Promise<v
 function toFlowApiGenerationError(err: unknown): AppError {
   if (err instanceof AppError) return err;
 
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorMessage(err);
   return new AppError(`Flow API image generation failed: ${message}`, 502, 'FLOW_API_GENERATE_FAILED');
 }
 
@@ -227,7 +228,7 @@ export class FlowBrowserService {
       setLlmBrowserSessionStatus(profileId, FLOW_PROVIDER, 'idle');
       if (err instanceof AppError) throw err;
       throw new AppError(
-        `Flow tool image generation failed: ${err instanceof Error ? err.message : String(err)}`,
+        `Flow tool image generation failed: ${errorMessage(err)}`,
         502,
         'FLOW_TOOL_GENERATE_FAILED',
       );
@@ -303,7 +304,7 @@ export class FlowBrowserService {
           });
         } catch (err) {
           if (isFlowDailyQuotaError(err)) throw err;
-          const reason = err instanceof Error ? err.message : String(err);
+          const reason = errorMessage(err);
           emitDetailLog(`[flow-video-ui] ${job.name} failed: ${reason}`);
           result.failed.push({ name: job.name, reason });
           await page.keyboard.press('Escape').catch(() => undefined);
@@ -321,7 +322,7 @@ export class FlowBrowserService {
       setLlmBrowserSessionStatus(profileId, FLOW_PROVIDER, 'idle');
       if (err instanceof AppError) throw err;
       throw new AppError(
-        `Flow video generation failed: ${err instanceof Error ? err.message : String(err)}`,
+        `Flow video generation failed: ${errorMessage(err)}`,
         502,
         'FLOW_VIDEO_UI_FAILED',
       );
@@ -413,7 +414,7 @@ export class FlowBrowserService {
       return response;
     } catch (err) {
       console.error(
-        `[flow-browser] failed after ${Date.now() - startedAt}ms: ${err instanceof Error ? err.message : String(err)}`,
+        `[flow-browser] failed after ${Date.now() - startedAt}ms: ${errorMessage(err)}`,
       );
       setLlmBrowserSessionStatus(profileId, FLOW_PROVIDER, 'idle');
       throw err;
@@ -459,7 +460,7 @@ export class FlowBrowserService {
           }
         } catch (err) {
           console.warn(
-            `[flow-api] accessToken attempt ${attempt} failed: ${err instanceof Error ? err.message : String(err)}`
+            `[flow-api] accessToken attempt ${attempt} failed: ${errorMessage(err)}`
           );
         }
 
@@ -500,7 +501,7 @@ export class FlowBrowserService {
               throw err;
             }
             throw new AppError(
-              `Flow reference image upload error: ${err instanceof Error ? err.message : String(err)}`,
+              `Flow reference image upload error: ${errorMessage(err)}`,
               502,
               'FLOW_API_REFERENCE_UPLOAD_FAILED',
             );
@@ -530,7 +531,7 @@ export class FlowBrowserService {
         imageUrl = extractFifeUrl(apiResponse.body);
       } catch (err) {
         throw new AppError(
-          `Flow API response missing image URL: ${err instanceof Error ? err.message : String(err)}`,
+          `Flow API response missing image URL: ${errorMessage(err)}`,
           502,
           'FLOW_API_NO_IMAGE_URL'
         );
@@ -543,7 +544,7 @@ export class FlowBrowserService {
         mediaAsset = await downloadAndSaveFlowImage(page, imageUrl, outputPath);
       } catch (err) {
         throw new AppError(
-          `Failed to download Flow image: ${err instanceof Error ? err.message : String(err)}`,
+          `Failed to download Flow image: ${errorMessage(err)}`,
           502,
           'FLOW_IMAGE_DOWNLOAD_FAILED'
         );

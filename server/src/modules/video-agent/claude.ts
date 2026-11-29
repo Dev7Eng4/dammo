@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from '../../config/env.js';
 import { AppError } from '../../shared/http/errors.js';
@@ -49,7 +50,7 @@ export function describeClaudeError(err: unknown): string {
   if (err instanceof Anthropic.BadRequestError) return `Claude API từ chối request: ${err.message}`;
   if (err instanceof Anthropic.APIError) return `Claude API lỗi ${err.status ?? ''}: ${err.message}`;
   if (err instanceof AppError) return err.message;
-  const message = err instanceof Error ? err.message : String(err);
+  const message = errorMessage(err);
   // The SDK throws a plain Error before any request when it finds no credentials at all.
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     return `Chưa cấu hình ANTHROPIC_API_KEY trong server/.env (${message})`;

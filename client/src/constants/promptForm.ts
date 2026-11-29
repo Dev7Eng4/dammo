@@ -4,8 +4,7 @@ import type {
   PromptLanguage,
   PromptOutputType,
   PromptPlatform,
-  ImageBrowserProvider,
-  VideoBrowserProvider,
+  MediaBrowserProvider,
   SpecificPromptLanguage,
 } from '../types/prompt';
 import i18n from '../i18n'
@@ -16,13 +15,13 @@ export const PROMPT_NICHE_ALL = 'all';
 /** Platform a prompt targets; `all` (default) applies to every platform. */
 export const PROMPT_PLATFORM_ALL: PromptPlatform = 'all';
 
-export const IMAGE_PROVIDER_OPTIONS: { value: ImageBrowserProvider; label: string }[] = [
+export const IMAGE_PROVIDER_OPTIONS: { value: MediaBrowserProvider; label: string }[] = [
   { value: 'flow', label: 'Google Flow' },
   { value: 'meta', label: 'Meta AI' },
   { value: 'muse', label: 'Muse' },
 ];
 
-export const VIDEO_PROVIDER_OPTIONS: { value: VideoBrowserProvider; label: string }[] = [
+export const VIDEO_PROVIDER_OPTIONS: { value: MediaBrowserProvider; label: string }[] = [
   { value: 'flow', label: 'Google Flow' },
   { value: 'muse', label: 'Muse' },
   { value: 'meta', label: 'Meta AI' },

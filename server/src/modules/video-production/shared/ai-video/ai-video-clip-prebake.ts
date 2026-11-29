@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import path from 'node:path';
 import { mapPool } from '../../../../shared/async/map-pool.js';
 import { emitDetailLog } from '../video-log.js';
@@ -59,7 +60,7 @@ export class AiClipPrebakePool {
         this.onLog,
       );
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
+      const reason = errorMessage(err);
       const msg = `[ai-video] Ken Burns prebake failed for ${path.basename(slide.imagePath)}: ${reason}`;
       console.log(msg);
       this.onLog?.(msg);
@@ -92,7 +93,7 @@ export class AiClipPrebakePool {
           this.onLog,
         );
       } catch (err) {
-        const reason = err instanceof Error ? err.message : String(err);
+        const reason = errorMessage(err);
         const msg = `[ai-video] Ken Burns reconcile failed for ${path.basename(slide.imagePath)}: ${reason}`;
         console.log(msg);
         this.onLog?.(msg);

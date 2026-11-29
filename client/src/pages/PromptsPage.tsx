@@ -17,7 +17,7 @@ import { PromptsListPanel } from '../components/prompts/PromptsListPanel';
 import { useAbortableEffect, useDebouncedValue } from '../hooks';
 import { Lightbulb } from 'lucide-react';
 import type {
-  ImageBrowserProvider,
+  MediaBrowserProvider,
   PlaygroundProvider,
   Prompt,
   PromptCategory,
@@ -25,7 +25,6 @@ import type {
   PromptLanguage,
   PromptPlaygroundResult,
   PromptStepDraft,
-  VideoBrowserProvider,
 } from '../types/prompt';
 import type { PromptListLanguageFilter } from '../components/prompts/PromptsListPanel';
 import {
@@ -161,8 +160,8 @@ export function PromptsPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const [provider, setProvider] = useState<PlaygroundProvider>('gpt');
-  const [sceneImageProvider, setSceneImageProvider] = useState<ImageBrowserProvider>('flow');
-  const [videoProvider, setVideoProvider] = useState<VideoBrowserProvider>('flow');
+  const [sceneImageProvider, setSceneImageProvider] = useState<MediaBrowserProvider>('flow');
+  const [videoProvider, setVideoProvider] = useState<MediaBrowserProvider>('flow');
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [variableValuesByStep, setVariableValuesByStep] = useState<Record<string, Record<string, string>>>({});
   const [running, setRunning] = useState(false);

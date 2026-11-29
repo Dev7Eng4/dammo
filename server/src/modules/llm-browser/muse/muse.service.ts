@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import type { Page } from 'playwright';
 import { AppError, isAppError } from '../../../shared/http/errors.js';
 import { getChromeProfilePage, isChromeProfileOpen, openChromeProfile } from '../../chrome-profiles/chrome-profile.runner.js';
@@ -76,7 +77,7 @@ export function buildMuseVideoPrompt(prompt: string, durationSeconds?: number): 
 }
 
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 export class MuseBrowserService {

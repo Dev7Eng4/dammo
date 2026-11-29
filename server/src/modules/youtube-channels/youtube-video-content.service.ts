@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -373,7 +374,7 @@ export class YoutubeVideoContentService {
         generatedPath = await generateThumbnailWithoutWatermark(thumbnailPath, removeGeminiWatermarkPrompt);
       } catch (error) {
         if (error instanceof AppError) throw error;
-        const detail = error instanceof Error ? error.message : String(error);
+        const detail = errorMessage(error);
         throw new AppError(`Watermark removal failed: ${detail}`, 502, 'WATERMARK_REMOVAL_FAILED');
       }
 

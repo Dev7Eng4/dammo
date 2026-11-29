@@ -1,12 +1,14 @@
+import { msToSrtTimestamp } from '../../../../../infrastructure/subtitle/srt-utils.js';
+import { findFirstExisting } from '../../../../../shared/fs/file-exists.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
   attachSceneImagePaths,
-  resolveAiScenePromptsFilePath,
+  readAiScenePromptsFile,
   scenesWithImagePaths,
 } from '../../../shared/ai-video/index.js';
 import { AI_SLIDES_DIRNAME } from '../../../shared/ai-video/ai-video.constants.js';
-import type { AiVideoScenePrompt, AiVideoScenePromptsFile } from '../../../shared/ai-video/ai-video.types.js';
+import type { AiVideoScenePrompt } from '../../../shared/ai-video/ai-video.types.js';
 import type { VisualAssets } from '../strategies/index.js';
 import { isAiSceneVideoType, type ReupAudioVideoType } from '../../../../youtube-channels/youtube-channels.types.js';
 
@@ -15,18 +17,6 @@ export const PREPARED_AUDIO_FILE = 'audio.mp3';
 export const PREPARED_SUBTITLE_FILES = ['transcript-updated.srt', 'transcript.srt'] as const;
 const CENTER_IMAGE_FILE = 'background.jpg';
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.bmp']);
-
-export async function findFirstExistingPath(...paths: string[]): Promise<string | null> {
-  for (const candidate of paths) {
-    try {
-      await fs.access(candidate);
-      return candidate;
-    } catch {
-      // try next
-    }
-  }
-  return null;
-}
 
 async function listAiSlideImages(slidesDir: string): Promise<string[]> {
   try {
@@ -40,21 +30,10 @@ async function listAiSlideImages(slidesDir: string): Promise<string[]> {
   }
 }
 
-function msToSrt(totalMs: number): string {
-  const ms = Math.max(0, Math.round(totalMs));
-  const hours = Math.floor(ms / 3_600_000);
-  const minutes = Math.floor((ms % 3_600_000) / 60_000);
-  const seconds = Math.floor((ms % 60_000) / 1_000);
-  const millis = ms % 1_000;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(millis).padStart(3, '0')}`;
-}
-
 async function loadAiScenesForAssemble(workDir: string): Promise<AiVideoScenePrompt[]> {
-  const promptsPath = resolveAiScenePromptsFilePath(workDir);
   try {
-    const raw = await fs.readFile(promptsPath, 'utf8');
-    const parsed = JSON.parse(raw) as AiVideoScenePromptsFile;
-    if (Array.isArray(parsed.scenes) && parsed.scenes.length > 0) {
+    const parsed = await readAiScenePromptsFile(workDir);
+    if (parsed && parsed.scenes.length > 0) {
       const withPaths = await attachSceneImagePaths(parsed.scenes, workDir);
       return withPaths;
     }
@@ -69,8 +48,8 @@ async function loadAiScenesForAssemble(workDir: string): Promise<AiVideoScenePro
     const endMs = (index + 1) * slideSec * 1_000;
     return {
       prompt: '',
-      startTime: msToSrt(startMs),
-      endTime: msToSrt(endMs),
+      startTime: msToSrtTimestamp(startMs),
+      endTime: msToSrtTimestamp(endMs),
       path: path.relative(workDir, imagePath).split(path.sep).join('/'),
     };
   });

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -419,7 +420,7 @@ export async function callBatchGenerateImagesOnPage(
       bodyTemplate,
     });
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.error(`[flow-api] batchGenerateImages browser fetch error: ${detail}`);
     throw new AppError(`Flow batchGenerateImages browser fetch error: ${detail}`, 502, 'FLOW_API_NETWORK_ERROR');
   }
@@ -462,7 +463,7 @@ export async function callFlowApiWithRecaptchaOnPage(
       bodyTemplate: options.bodyTemplate,
     });
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     throw new AppError(`Flow API browser fetch error: ${detail}`, 502, 'FLOW_API_NETWORK_ERROR');
   }
 }
@@ -481,7 +482,7 @@ export async function postFlowApi(
       body: JSON.stringify(body),
     });
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     throw new AppError(`Flow API network error: ${detail}`, 502, 'FLOW_API_NETWORK_ERROR');
   }
 
@@ -523,7 +524,7 @@ export async function callBatchGenerateImages(
       body: JSON.stringify(payload),
     });
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.error(`[flow-api] batchGenerateImages network error: ${detail}`);
     throw new AppError(`Flow batchGenerateImages network error: ${detail}`, 502, 'FLOW_API_NETWORK_ERROR');
   }
@@ -532,7 +533,7 @@ export async function callBatchGenerateImages(
   try {
     responseText = await response.text();
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.error(`[flow-api] batchGenerateImages response read error: ${detail}`);
     throw new AppError(`Flow batchGenerateImages response read error: ${detail}`, 502, 'FLOW_API_RESPONSE_READ_FAILED');
   }

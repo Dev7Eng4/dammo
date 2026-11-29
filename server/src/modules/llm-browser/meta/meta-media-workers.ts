@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import type { Page } from 'playwright';
 import {
   connectPlaywrightToGpmProfile,
@@ -76,9 +77,6 @@ export function allocateChromeTabs<T>(
   return allocations;
 }
 
-function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 function addWorker(
   pool: MetaMediaWorkerPool,
@@ -104,7 +102,7 @@ async function openMetaTab(
     .then(
       () => true,
       err => {
-        options.log(`[meta] Bỏ qua tab trên ${profileName}: ${reasonOf(err)}`);
+        options.log(`[meta] Bỏ qua tab trên ${profileName}: ${errorMessage(err)}`);
         return false;
       },
     );
@@ -133,12 +131,12 @@ async function openChromeWorkers(
         try {
           await openTab(tabIndex === 0 ? await getChromeProfilePage(profile.id) : await createChromeProfileWindow(profile.id));
         } catch (err) {
-          options.log(`[meta] Bỏ qua tab ${tabIndex + 1} trên ${profile.name}: ${reasonOf(err)}`);
+          options.log(`[meta] Bỏ qua tab ${tabIndex + 1} trên ${profile.name}: ${errorMessage(err)}`);
         }
       }),
     );
   } catch (err) {
-    options.log(`[meta] Bỏ qua Chrome profile ${profile.name}: ${reasonOf(err)}`);
+    options.log(`[meta] Bỏ qua Chrome profile ${profile.name}: ${errorMessage(err)}`);
   }
 }
 
@@ -159,7 +157,7 @@ async function openGpmWorker(
       profileId: connection.profileId,
     });
   } catch (err) {
-    options.log(`[meta] Bỏ qua GPM profile ${profile.name}: ${reasonOf(err)}`);
+    options.log(`[meta] Bỏ qua GPM profile ${profile.name}: ${errorMessage(err)}`);
   }
 }
 
@@ -180,7 +178,7 @@ async function listGpmCandidates(log: (msg: string) => void): Promise<GpmProfile
     return withoutQuotaExhausted(await gpmManagerService.listMetaEnabledProfiles(), log);
   } catch (err) {
     const code = err instanceof AppError ? err.code : undefined;
-    log(`[meta] GPM meta profiles unavailable (${code ?? 'error'}): ${reasonOf(err)}`);
+    log(`[meta] GPM meta profiles unavailable (${code ?? 'error'}): ${errorMessage(err)}`);
     return [];
   }
 }
@@ -248,7 +246,7 @@ export async function cleanupMetaWorkerPool(
         await disconnectGpmPlaywright(connection);
         log(`[meta] Closed GPM profile ${connection.profileId}`);
       } catch (err) {
-        log(`[meta] Failed to close GPM ${connection.profileId}: ${reasonOf(err)}`);
+        log(`[meta] Failed to close GPM ${connection.profileId}: ${errorMessage(err)}`);
       }
     }),
   );

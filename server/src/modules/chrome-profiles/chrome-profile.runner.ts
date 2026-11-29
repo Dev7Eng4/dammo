@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { BrowserContext, CDPSession, Page } from 'playwright';
@@ -79,7 +80,7 @@ async function moveChromeWindowOffscreen(context: BrowserContext, page: Page): P
       bounds: { left: -32_000, top: -32_000, width: 1920, height: 1080 },
     });
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.warn(`[chrome-profile] failed to move window offscreen: ${detail}`);
   } finally {
     await client?.detach().catch(() => undefined);
@@ -119,7 +120,7 @@ async function centerChromeWindow(context: BrowserContext, page: Page): Promise<
       bounds: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
     });
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.warn(`[chrome-profile] failed to center window: ${detail}`);
   } finally {
     await client?.detach().catch(() => undefined);
@@ -158,7 +159,7 @@ export async function applyChromeBackgroundModeToOpenProfiles(): Promise<void> {
           await centerChromeWindow(context, page);
         }
       } catch (err) {
-        const detail = err instanceof Error ? err.message : String(err);
+        const detail = errorMessage(err);
         console.warn(`[chrome-profile] failed to re-apply window mode for ${profileId}: ${detail}`);
       }
     }),
@@ -319,7 +320,7 @@ export async function createChromeProfileWindow(profileId: string): Promise<Page
     await keepProfileInBackground(profileId, page);
     return page;
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.warn(`[chrome-profile] new window failed for ${profileId}, opening a tab instead: ${detail}`);
     return createChromeProfilePage(profileId);
   }
@@ -335,7 +336,7 @@ export async function closeChromeProfile(profileId: string): Promise<boolean> {
     await context.close();
     return true;
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.warn(`[chrome-profile] failed to close profile ${profileId}: ${detail}`);
     return false;
   } finally {
@@ -432,7 +433,7 @@ async function launchChromeContext(
         return context;
       } catch (err) {
         lastError = err;
-        const detail = err instanceof Error ? err.message : String(err);
+        const detail = errorMessage(err);
         console.warn(
           `[chrome-profile] launch attempt ${attempt}/${CHROME_LAUNCH_MAX_ATTEMPTS} failed for ${userDataDir}: ${detail}`,
         );

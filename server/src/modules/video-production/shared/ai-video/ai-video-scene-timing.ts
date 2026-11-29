@@ -1,30 +1,8 @@
-import fs from 'node:fs/promises';
+import { sceneImageRelativePath } from './ai-video-scene-files.js';
+import { fileExists } from '../../../../shared/fs/file-exists.js';
 import path from 'node:path';
-import { srtTimestampToMs } from '../../../../infrastructure/subtitle/srt-utils.js';
-import { AI_SLIDES_DIRNAME } from './ai-video.constants.js';
+import { msToSrtTimestamp, srtTimestampToMs } from '../../../../infrastructure/subtitle/srt-utils.js';
 import type { AiVideoScenePrompt } from './ai-video.types.js';
-
-export function msToSrtTimestamp(totalMs: number): string {
-  const ms = Math.max(0, Math.round(totalMs));
-  const hours = Math.floor(ms / 3_600_000);
-  const minutes = Math.floor((ms % 3_600_000) / 60_000);
-  const seconds = Math.floor((ms % 60_000) / 1_000);
-  const millis = ms % 1_000;
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')},${String(millis).padStart(3, '0')}`;
-}
-
-function buildSceneRelativePath(index: number): string {
-  return path.posix.join(AI_SLIDES_DIRNAME, `scene-${String(index + 1).padStart(3, '0')}.jpg`);
-}
-
-async function fileExists(filePath: string): Promise<boolean> {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Attach relative `path` for each scene when the corresponding slide image exists.
@@ -38,7 +16,7 @@ export async function attachSceneImagePaths(
 
   for (let index = 0; index < scenes.length; index += 1) {
     const scene = scenes[index];
-    const relativePath = buildSceneRelativePath(index);
+    const relativePath = sceneImageRelativePath(index);
     const absolutePath = path.join(workDir, relativePath);
     const hasImage = await fileExists(absolutePath);
 

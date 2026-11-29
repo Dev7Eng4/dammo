@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import type { Page } from 'playwright';
 import { AppError, isAppError } from '../../../shared/http/errors.js';
 import { randomDelay } from '../../../infrastructure/browser/human-interaction.js';
@@ -59,9 +60,6 @@ const SERVICE_DOWN_WAIT_MS = 60_000;
 /** Tabs start a little apart so three side chats are not created in the same second. */
 const TAB_START_GAP_MS: [number, number] = [2_000, 5_000];
 
-function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 /**
  * Make many images with Muse at once: every Chrome profile with Muse ticked in LLM Image opens
@@ -100,7 +98,7 @@ export async function generateImagesWithMuse(
     try {
       options.onJobProgress?.({ jobId: jobs[index]!.id, index: index + 1, total: jobs.length, status });
     } catch (err) {
-      log(`[muse] onJobProgress failed: ${reasonOf(err)}`);
+      log(`[muse] onJobProgress failed: ${errorMessage(err)}`);
     }
   };
 
@@ -133,7 +131,7 @@ export async function generateImagesWithMuse(
         generatedCount += 1;
         report(index, 'done');
       } catch (err) {
-        const reason = reasonOf(err);
+        const reason = errorMessage(err);
         if (isAppError(err) && err.code === 'MUSE_NOT_LOGGED_IN') {
           loggedOut.add(worker.profileId);
           attempts[index]! -= 1;
@@ -173,7 +171,7 @@ export async function generateImagesWithMuse(
         await runWorker({ label, profileId: profile.id, page });
       } catch (err) {
         if (isAppError(err) && err.code === 'MUSE_NOT_LOGGED_IN') loggedOut.add(profile.id);
-        log(`[muse] Tab ${label} stopped: ${reasonOf(err)}`);
+        log(`[muse] Tab ${label} stopped: ${errorMessage(err)}`);
       }
     });
   };
@@ -189,7 +187,7 @@ export async function generateImagesWithMuse(
       try {
         runs.push(...(await startProfile(profile, tabs)));
       } catch (err) {
-        log(`[muse] Skipping Chrome profile ${profile.name}: ${reasonOf(err)}`);
+        log(`[muse] Skipping Chrome profile ${profile.name}: ${errorMessage(err)}`);
       }
     }
     await Promise.all(runs);

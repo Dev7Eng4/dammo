@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import type { Page } from 'playwright';
 import { getMetaBrowserHandler } from '../core/registry.js';
 import {
@@ -35,7 +36,7 @@ const SAVE_ATTEMPTS = 3;
 const SAVE_RETRY_DELAY_MS = 1_500;
 
 function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
+  return errorMessage(err);
 }
 
 /** Download + resize a generated image; independent of the tab, which already works on the next job. */

@@ -4,7 +4,8 @@ import { appSettingsService } from '../../../app-settings/app-settings.service.j
 import { slideVisibleDuration } from '../slideshow/slideshow-assembler.js';
 import { buildXfadeChain } from '../slideshow/slideshow-transitions.js';
 import type { SlideSpec } from '../slideshow/slideshow.types.js';
-import { resolveImageTimeline, msToSrtTimestamp } from './ai-video-scene-timing.js';
+import { msToSrtTimestamp } from '../../../../infrastructure/subtitle/srt-utils.js';
+import { resolveImageTimeline } from './ai-video-scene-timing.js';
 import { addAudioDeficitHold, buildAiTimelineSlides } from './ai-video-slide-spec.js';
 import type { AiVideoScenePrompt } from './ai-video.types.js';
 

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { LlmBrowserResponse } from '../../../llm-browser/core/types.js';
@@ -54,7 +55,7 @@ export async function persistLlmParseFailure(
     console.warn(`[llm-debug] saved parse failure → ${filePath}`);
     return filePath;
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.warn(`[llm-debug] failed to save parse failure for ${input.label}: ${detail}`);
     return undefined;
   }

@@ -1,4 +1,5 @@
-import fs from 'node:fs/promises';
+import { fileExists } from '../../../shared/fs/file-exists.js';
+import { errorMessage } from '../../../shared/error-message.js';
 import path from 'node:path';
 import { AppError } from '../../../shared/http/errors.js';
 import { closeChromeProfile } from '../../chrome-profiles/chrome-profile.runner.js';
@@ -28,17 +29,6 @@ export interface MetaGenerateVideosOptions {
 
 /** Meta AI video takes a few minutes; give each clip room before giving up on it. */
 const META_CLIP_TIMEOUT_MS = 10 * 60_000;
-
-async function exists(filePath: string): Promise<boolean> {
-  return fs
-    .access(filePath)
-    .then(() => true)
-    .catch(() => false);
-}
-
-function reasonOf(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 /**
  * Animate scene images into clips with Meta AI, one at a time. Meta has no LLM Video option on Chrome
@@ -74,7 +64,7 @@ export async function generateVideosFromImagesWithMeta(
 
   try {
     for (const job of jobs) {
-      if (await exists(path.join(outputDir, `${job.name}.mp4`))) {
+      if (await fileExists(path.join(outputDir, `${job.name}.mp4`))) {
         done += 1;
         continue;
       }
@@ -97,7 +87,7 @@ export async function generateVideosFromImagesWithMeta(
             debugScreenshotPath: path.join(outputDir, `${job.name}-meta-debug.png`),
             timeoutMs: META_CLIP_TIMEOUT_MS,
           });
-          ok = await exists(path.join(outputDir, `${job.name}.mp4`));
+          ok = await fileExists(path.join(outputDir, `${job.name}.mp4`));
           if (!ok) failed.push({ name: job.name, reason: 'Meta returned no video file' });
           break;
         } catch (err) {
@@ -107,7 +97,7 @@ export async function generateVideosFromImagesWithMeta(
             profileIndex += 1;
             continue;
           }
-          failed.push({ name: job.name, reason: reasonOf(err) });
+          failed.push({ name: job.name, reason: errorMessage(err) });
           break;
         }
       }
@@ -120,7 +110,7 @@ export async function generateVideosFromImagesWithMeta(
 
   const savedNames: string[] = [];
   for (const job of jobs) {
-    if (await exists(path.join(outputDir, `${job.name}.mp4`))) savedNames.push(job.name);
+    if (await fileExists(path.join(outputDir, `${job.name}.mp4`))) savedNames.push(job.name);
   }
   return { savedNames, failed };
 }

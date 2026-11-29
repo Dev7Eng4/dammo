@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, test } from 'node:test';
 import {
   buildSceneMotionPrompt,
   resolveSceneCameraMotion,
+  scenesMissingClip,
   selectInterleavedScenes,
   selectScenesForVideo,
 } from './ai-video-scene-clip-generator.js';
+import { sceneClipRelativePath } from './ai-video-scene-files.js';
 import type { AiVideoScenePrompt } from './ai-video.types.js';
 
 function scene(startTime: string, withImage = true): AiVideoScenePrompt {
@@ -116,5 +121,28 @@ describe('scene camera motion', () => {
     assert.equal(resolveSceneCameraMotion('the mascot on a veranda, wide shot, autumn'), 'gentle_push_in');
     assert.equal(resolveSceneCameraMotion('establishing shot of a small town'), 'gentle_push_in');
     assert.match(buildSceneMotionPrompt('the mascot, wide shot'), /barely noticeable slow drift forward/);
+  });
+});
+
+describe('scene clip files', () => {
+  test('clip path is videos/scene-NNN.mp4, numbered from 1', () => {
+    assert.equal(sceneClipRelativePath(0), 'videos/scene-001.mp4');
+    assert.equal(sceneClipRelativePath(41), 'videos/scene-042.mp4');
+  });
+
+  test('scenesMissingClip keeps scenes with no clip or a clip that is not on disk', () => {
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'clip-'));
+    try {
+      fs.mkdirSync(path.join(workDir, 'videos'));
+      fs.writeFileSync(path.join(workDir, 'videos', 'scene-001.mp4'), '');
+      const scenes: AiVideoScenePrompt[] = [
+        { ...scene('00:00:00,000'), videoPath: 'videos/scene-001.mp4' },
+        { ...scene('00:00:10,000'), videoPath: 'videos/scene-002.mp4' },
+        scene('00:00:20,000'),
+      ];
+      assert.deepEqual(scenesMissingClip(workDir, scenes, [0, 1, 2]), [1, 2]);
+    } finally {
+      fs.rmSync(workDir, { recursive: true, force: true });
+    }
   });
 });

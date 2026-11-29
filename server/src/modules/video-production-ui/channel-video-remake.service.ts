@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
@@ -16,7 +17,7 @@ import {
 } from '../script-remake/script-remake.service.js';
 import { READING_CHECKS_FILE, synthesizeNarration, type ReadingCheck } from '../video-agent/narration.js';
 import { retimeScenePromptsFile } from '../video-agent/scene-retime.js';
-import { resolveAiScenePromptsFilePath } from '../video-production/shared/ai-video/ai-video-scene-prompts-store.js';
+import { readAiScenePromptsFileSync } from '../video-production/shared/ai-video/ai-video-scene-prompts-store.js';
 import { resolveNarrationVoice, type NarrationVoiceRef } from '../voice/narration-voice.js';
 import {
   findEnginePreset,
@@ -114,8 +115,7 @@ export interface ChannelVideoScriptResponse {
 
 function scenePromptsGeneratedAt(workDir: string): string | null {
   try {
-    const raw = JSON.parse(fs.readFileSync(resolveAiScenePromptsFilePath(workDir), 'utf8')) as { generatedAt?: string };
-    return raw.generatedAt ?? null;
+    return readAiScenePromptsFileSync(workDir)?.generatedAt ?? null;
   } catch {
     return null;
   }
@@ -289,7 +289,7 @@ class ChannelVideoRemakeService {
         job.status = 'done';
       } catch (err) {
         job.status = 'failed';
-        job.error = err instanceof Error ? err.message : String(err);
+        job.error = errorMessage(err);
       }
     })();
     return this.getScript(channelId, videoId);

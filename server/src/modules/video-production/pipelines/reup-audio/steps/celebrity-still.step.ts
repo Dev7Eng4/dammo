@@ -5,7 +5,7 @@ import { getAudioDurationSeconds } from '../../../../../infrastructure/ffmpeg/ff
 import { materializeStillJpeg } from '../../../../../infrastructure/ffmpeg/image-resize.js';
 import { resolveAiRenderConfig } from '../../../shared/ai-video/ai-render-config.js';
 import { AI_SLIDES_DIRNAME } from '../../../shared/ai-video/ai-video.constants.js';
-import { msToSrtTimestamp } from '../../../shared/ai-video/ai-video-scene-timing.js';
+import { msToSrtTimestamp } from '../../../../../infrastructure/subtitle/srt-utils.js';
 import { persistAiScenePromptsFile } from '../../../shared/ai-video/ai-video-scene-prompts-store.js';
 import type { AiVideoScenePrompt } from '../../../shared/ai-video/ai-video.types.js';
 import { pickRandomCelebrityImagePath } from '../../../shared/celebrity-image.js';

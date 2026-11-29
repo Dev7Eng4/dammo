@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { AppError } from '../../../../shared/http/errors.js';
@@ -48,7 +49,7 @@ async function copyReferenceImagesToWorkDir(workDir: string, sourcePaths: string
       await fs.copyFile(sourcePath, destPath);
     } catch (err) {
       throw new AppError(
-        `Failed to copy reference image to workDir: ${sourcePath} → ${destPath} (${err instanceof Error ? err.message : String(err)})`,
+        `Failed to copy reference image to workDir: ${sourcePath} → ${destPath} (${errorMessage(err)})`,
         500,
         'REFERENCE_IMAGE_COPY_FAILED',
       );

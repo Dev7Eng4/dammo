@@ -3,9 +3,9 @@ import path from 'node:path';
 import { ensureDataDirs, resolveYoutubeChannelVideoDir } from '../config/paths.js';
 import {
   attachSceneImagePaths,
-  resolveAiScenePromptsFilePath,
+  readAiScenePromptsFile,
 } from '../modules/video-production/shared/ai-video/index.js';
-import type { AiVideoScenePrompt, AiVideoScenePromptsFile } from '../modules/video-production/shared/ai-video/ai-video.types.js';
+import type { AiVideoScenePrompt } from '../modules/video-production/shared/ai-video/ai-video.types.js';
 import { OUTPUT_VIDEO_BASENAME } from '../modules/video-production/shared/render-core/output-artifacts.constants.js';
 import { sanitizeVideoOutputBasename } from '../modules/video-production/shared/render-core/video-output-file.js';
 import { createYoutubeProductionDestination } from '../modules/video-production/adapters/youtube-production-destination.adapter.js';
@@ -61,9 +61,8 @@ async function resolveOutputBasename(workDir: string): Promise<string> {
 }
 
 async function loadAiScenes(workDir: string): Promise<AiVideoScenePrompt[]> {
-  const raw = await fs.readFile(resolveAiScenePromptsFilePath(workDir), 'utf8');
-  const parsed = JSON.parse(raw) as AiVideoScenePromptsFile;
-  if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
+  const parsed = await readAiScenePromptsFile(workDir);
+  if (!parsed || parsed.scenes.length === 0) {
     throw new Error('ai-scene-prompts.json không có scene nào');
   }
   return attachSceneImagePaths(parsed.scenes, workDir);

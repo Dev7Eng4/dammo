@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -126,7 +127,7 @@ export async function resetChromeWindowPlacement(userDataDir: string): Promise<C
     );
     return rect;
   } catch (err) {
-    const detail = err instanceof Error ? err.message : String(err);
+    const detail = errorMessage(err);
     console.warn(`[chrome-profile] failed to reset window placement for ${userDataDir}: ${detail}`);
     return centerRectInWorkArea();
   }

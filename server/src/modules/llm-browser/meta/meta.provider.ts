@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page, Request, Response } from 'playwright';
@@ -896,7 +897,7 @@ export function createMetaProviderHandler(): LlmBrowserProviderHandler {
         } catch (err) {
           metaLog(page, 'download', `FAILED: ${errText(err)}`);
           await captureDebugScreenshot(page, metaOptions.debugScreenshotPath);
-          const message = err instanceof Error ? err.message : String(err);
+          const message = errorMessage(err);
           throw domTimeoutError(`Failed to download Meta image: ${message}`);
         }
       } else {

@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -124,7 +125,7 @@ async function downloadMetaAssetBuffer(page: Page, sourceUrl: string, kind: 'ima
     try {
       return await fetchBlobInBrowser(page, sourceUrl);
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
+      const message = errorMessage(err);
       throw new AppError(
         `Failed to download Meta ${kind} blob: ${message}`,
         502,

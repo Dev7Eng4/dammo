@@ -1,3 +1,4 @@
+import { errorMessage } from '../../shared/error-message.js';
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { env } from '../../config/env.js';
@@ -294,7 +295,7 @@ export async function runBrainAgent(spec: BrainAgentSpec, ctx: BrainContext): Pr
           if (!tool?.run) throw new Error(`Unknown tool ${use.name}`);
           return { type: 'tool_result', tool_use_id: use.id, content: await tool.run(use.input, ctx) };
         } catch (err) {
-          const message = err instanceof Error ? err.message : String(err);
+          const message = errorMessage(err);
           ctx.pulse('error', `${use.name}: ${message.slice(0, 300)}`);
           return { type: 'tool_result', tool_use_id: use.id, content: `Error: ${message.slice(0, 1000)}`, is_error: true };
         }

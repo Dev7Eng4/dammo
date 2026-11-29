@@ -1,3 +1,4 @@
+import type { MediaBrowserProvider } from '../types/prompt'
 import type { CustomNarrationVoice } from '../components/manual-video/NarrationVoicePicker'
 import type { VideoAgentRun, VideoAgentRunSummary } from '../types/videoAgent'
 import type { RemakeJob, RemakeProvider } from './scriptRemake'
@@ -8,8 +9,6 @@ const BASE = `${API_V1}/manual-video`
 
 export type ManualStep = 'sources' | 'voice' | 'scenes' | 'video'
 export type ManualMotionMode = 'intro' | 'full' | 'interleaved' | 'scenes'
-/** Who turns scene images into clips: Google Flow (Veo) or Muse (muse.ai). */
-export type MotionClipProvider = 'flow' | 'muse' | 'meta'
 
 export interface ManualProjectDetail {
   run: VideoAgentRun
@@ -157,7 +156,7 @@ export function setManualChannel(id: string, channelId: string) {
   return send<VideoAgentRun>(`${BASE}/projects/${id}/channel`, 'PUT', { channelId })
 }
 
-export function generateManualClips(id: string, mode: ManualMotionMode, indexes?: number[], provider?: MotionClipProvider) {
+export function generateManualClips(id: string, mode: ManualMotionMode, indexes?: number[], provider?: MediaBrowserProvider) {
   return send<VideoAgentRun>(`${BASE}/projects/${id}/motion`, 'POST', { mode, indexes, provider })
 }
 

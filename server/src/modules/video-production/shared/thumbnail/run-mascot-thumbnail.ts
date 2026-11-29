@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { AppError } from '../../../../shared/http/errors.js';
@@ -316,7 +317,7 @@ async function drawCandidates(
       candidates.push({ ...concept, file: fileName });
       log(`[mascot-thumbnail] candidate ${index + 1}/${concepts.length} (${concept.angle || 'concept'}) saved`);
     } catch (err) {
-      const reason = err instanceof Error ? err.message : String(err);
+      const reason = errorMessage(err);
       const kept = previous?.[index];
       candidates.push(kept?.file ? kept : { ...concept, error: reason });
       log(
@@ -351,7 +352,7 @@ async function evaluateMascotThumbnailCandidates(
       await judgeCandidates(input, candidates, log);
     } catch (err) {
       // Without scores there is nothing to compare: keep this round and fall back to the first drawn.
-      const judgeError = err instanceof Error ? err.message : String(err);
+      const judgeError = errorMessage(err);
       log(`[mascot-thumbnail] Judge failed, using the first drawn candidate: ${judgeError}`);
       return { candidates, judgeError };
     }

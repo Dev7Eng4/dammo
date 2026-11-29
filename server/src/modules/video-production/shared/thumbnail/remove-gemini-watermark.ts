@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../../shared/error-message.js';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { appSettingsService } from '../../../app-settings/app-settings.service.js';
@@ -107,7 +108,7 @@ export async function removeGeminiWatermarkIfEnabled(
     }
     console.log('[remove-gemini-watermark] Watermark-free thumbnail saved');
   } catch (err) {
-    const reason = err instanceof Error ? err.message : String(err);
+    const reason = errorMessage(err);
     console.warn(`[remove-gemini-watermark] failed, keeping the Flow thumbnail (non-fatal): ${reason}`);
   } finally {
     await fs.unlink(cleanedPath).catch(() => undefined);

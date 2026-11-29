@@ -1,3 +1,5 @@
+import { sceneClipRelativePath, sceneFileBaseName, sceneImageRelativePath } from '../video-production/shared/ai-video/ai-video-scene-files.js';
+import { errorMessage } from '../../shared/error-message.js';
 import { execFile } from 'node:child_process';
 import { resolveVoicevoxDefaultSpeaker } from '../../infrastructure/tts/voice-settings.store.js';
 import type { VoiceProvider } from '../voice/voice.types.js';
@@ -26,27 +28,21 @@ import { parseSrt, srtTimestampToMs } from '../../infrastructure/subtitle/srt-ut
 import { splitCaption } from '../video-agent/narration.js';
 import { appSettingsService } from '../app-settings/app-settings.service.js';
 import { resolveAiRenderConfig } from '../video-production/shared/ai-video/ai-render-config.js';
-import { AI_SLIDES_DIRNAME } from '../video-production/shared/ai-video/ai-video.constants.js';
 import { generateAiSceneSlideImages } from '../video-production/shared/ai-video/index.js';
 import type { AiVideoScenePrompt } from '../video-production/shared/ai-video/ai-video.types.js';
 import { isKenBurnsEnabled } from '../video-production/shared/slideshow/slideshow.constants.js';
 import { AI_VIDEOS_DIRNAME } from '../video-production/shared/ai-video/ai-video.constants.js';
-import { sceneClipJobLengthSec } from '../video-production/shared/ai-video/ai-video-clip-span.js';
-import { buildSceneMotionPrompt, selectScenesForVideo } from '../video-production/shared/ai-video/ai-video-scene-clip-generator.js';
-import { resolveSceneImageAbsolutePath } from '../video-production/shared/ai-video/ai-video-scene-timing.js';
+import {
+  buildSceneMotionPrompt,
+  makeSceneClipFiles,
+  scenesMissingClip,
+  selectScenesForVideo,
+} from '../video-production/shared/ai-video/ai-video-scene-clip-generator.js';
 import { isTitleScene } from '../video-production/shared/ai-video/ai-video-title-card.js';
 import { resolveSceneVideoMode } from '../video-production/pipelines/reup-audio/steps/scene-video-clips.step.js';
-import { generateVideosFromImagesWithFailover } from '../llm-browser/flow/flow-profile-failover.js';
-import { generateVideosFromImagesWithMuse } from '../llm-browser/muse/muse-video-batch.js';
-import { generateVideosFromImagesWithMeta } from '../llm-browser/meta/meta-video-batch.js';
-import {
-  defaultMotionClipProvider,
-  MOTION_CLIP_PROVIDER_LABEL,
-  type MotionClipProvider,
-} from '../video-production/shared/ai-video/motion-provider.js';
-import { FLOW_VIDEO_SETTINGS_ONLY, FLOW_VIDEO_SETTINGS_ONLY_REASON } from '../llm-browser/flow/flow-video-ui.js';
-import { chromeProfilesService } from '../chrome-profiles/chrome-profiles.service.js';
-import { closeChromeProfiles } from '../chrome-profiles/chrome-profile.runner.js';
+import { MEDIA_BROWSER_PROVIDER_LABEL, type MediaBrowserProvider } from '../llm-browser/core/types.js';
+import { defaultMotionClipProvider } from '../video-production/shared/ai-video/motion-provider.js';
+import { FLOW_VIDEO_SETTINGS_ONLY_REASON } from '../llm-browser/flow/flow-video-ui.js';
 import { ngramContainment } from '../video-agent/similarity.js';
 import {
   VIDEO_MAX_MINUTES,
@@ -141,7 +137,7 @@ export type ManualMotionMode = 'intro' | 'full' | 'interleaved' | 'scenes';
 
 function sceneClipName(index: number): string {
   if (!Number.isInteger(index) || index < 0) throw new AppError('Số cảnh không hợp lệ', 400, 'VALIDATION_ERROR');
-  return `scene-${String(index + 1).padStart(3, '0')}`;
+  return sceneFileBaseName(index);
 }
 
 export interface ManualSceneItem {
@@ -165,7 +161,22 @@ export interface ManualSceneItem {
 
 function sceneImageFile(workDir: string, index: number): string {
   if (!Number.isInteger(index) || index < 0) throw new AppError('Số cảnh không hợp lệ', 400, 'VALIDATION_ERROR');
-  return path.join(workDir, AI_SLIDES_DIRNAME, `scene-${String(index + 1).padStart(3, '0')}.jpg`);
+  return path.join(workDir, sceneImageRelativePath(index));
+}
+
+/** A manual project's scenes: `scenes-with-images.json` holds a plain array, unlike a channel video's scene file. */
+async function readManualScenes(scenesPath: string): Promise<AiVideoScenePrompt[]> {
+  return JSON.parse(await fsp.readFile(scenesPath, 'utf8')) as AiVideoScenePrompt[];
+}
+
+/** {@link readManualScenes}, or null when the project has no scene file yet. */
+async function readManualScenesIfAny(scenesPath: string): Promise<AiVideoScenePrompt[] | null> {
+  const raw = await fsp.readFile(scenesPath, 'utf8').catch(() => null);
+  return raw ? (JSON.parse(raw) as AiVideoScenePrompt[]) : null;
+}
+
+async function writeManualScenes(scenesPath: string, scenes: AiVideoScenePrompt[]): Promise<void> {
+  await fsp.writeFile(scenesPath, JSON.stringify(scenes, null, 2), 'utf8');
 }
 
 export interface CreateManualProjectInput {
@@ -533,7 +544,7 @@ class ManualVideoService {
         });
       } catch (err) {
         const aborted = controller.signal.aborted;
-        const message = aborted ? 'Đã huỷ' : forProducer(err instanceof Error ? err.message : String(err));
+        const message = aborted ? 'Đã huỷ' : forProducer(errorMessage(err));
         run.error = aborted ? undefined : message;
         appendStep(run, {
           kind: aborted ? 'system' : 'tool_result',
@@ -558,9 +569,8 @@ class ManualVideoService {
   async listScenes(id: string): Promise<ManualSceneItem[]> {
     const run = requireRun(id);
     const workDir = videoAgentRunDir(run.id);
-    const raw = await fsp.readFile(path.join(workDir, SCENES_FILE), 'utf8').catch(() => null);
-    if (!raw) return [];
-    const scenes = JSON.parse(raw) as AiVideoScenePrompt[];
+    const scenes = await readManualScenesIfAny(path.join(workDir, SCENES_FILE));
+    if (!scenes) return [];
     return scenes.map((scene, index) => {
       const imagePath = sceneImageFile(workDir, index);
       const stat = fs.statSync(imagePath, { throwIfNoEntry: false });
@@ -643,7 +653,7 @@ class ManualVideoService {
     this.assertCanStart(run, 'scenes');
     return this.startJob(run, 'scenes', 'redraw_scene', async ctx => {
       const scenesPath = path.join(ctx.workDir, SCENES_FILE);
-      const scenes = JSON.parse(await fsp.readFile(scenesPath, 'utf8')) as AiVideoScenePrompt[];
+      const scenes = await readManualScenes(scenesPath);
       const scene = scenes[index];
       if (!scene) throw new AppError(`Không có cảnh ${index + 1}`, 400, 'VALIDATION_ERROR');
       const edited = prompt?.trim();
@@ -674,7 +684,7 @@ class ManualVideoService {
         run.artifacts.clipsGenerated = merged.filter(item => item.videoPath).length;
         ctx.note(`Bỏ clip cũ của cảnh ${index + 1} (ảnh đã đổi)`);
       }
-      await fsp.writeFile(scenesPath, JSON.stringify(merged, null, 2), 'utf8');
+      await writeManualScenes(scenesPath, merged);
       if (result.failedCount > 0) throw new AppError(`Vẽ lại cảnh ${index + 1} thất bại`, 502, 'SCENE_REDRAW_FAILED');
       // A rendered video still shows the old image.
       run.stagesDone = run.stagesDone.filter(stage => stage !== 'video');
@@ -717,7 +727,7 @@ class ManualVideoService {
   }
 
   /**
-   * Animates scene images into clips with Google Flow (Veo) or Muse. `intro` = scenes starting in the first
+   * Animates scene images into clips with the given provider (Flow, Muse or Meta AI; default from Settings). `intro` = scenes starting in the first
    * AI_INTRO_VIDEO_SEC seconds, `full` = every scene, `scenes` = the given ones. Scenes that already
    * have a clip keep it (remove it first to make a new one); scenes whose clip fails keep their image.
    */
@@ -725,67 +735,42 @@ class ManualVideoService {
     id: string,
     mode: ManualMotionMode,
     indexes: number[] = [],
-    provider: MotionClipProvider = defaultMotionClipProvider(),
+    provider: MediaBrowserProvider = defaultMotionClipProvider(),
   ): VideoAgentRun {
     const run = requireRun(id);
     if (!run.stagesDone.includes('scenes')) throw new AppError('Chưa có scene — chạy bước Scene & ảnh trước', 409, 'STAGE_ORDER');
     this.assertCanStart(run, 'motion');
     return this.startJob(run, 'motion', 'scene_video_clips', async ctx => {
       const scenesPath = path.join(ctx.workDir, SCENES_FILE);
-      const scenes = JSON.parse(await fsp.readFile(scenesPath, 'utf8')) as AiVideoScenePrompt[];
+      const scenes = await readManualScenes(scenesPath);
       const wanted =
         mode === 'scenes'
           ? indexes.filter(index => scenes[index]?.path?.trim() && !isTitleScene(scenes[index]!))
           : selectScenesForVideo(scenes, mode);
-      const todo = wanted.filter(index => !scenes[index]!.videoPath || !fs.existsSync(path.join(ctx.workDir, scenes[index]!.videoPath!)));
+      const todo = scenesMissingClip(ctx.workDir, scenes, wanted);
       if (todo.length === 0) return wanted.length === 0 ? 'Không có cảnh nào để tạo video' : 'Các cảnh đã chọn đều có clip rồi';
 
-      const videosDir = path.join(ctx.workDir, AI_VIDEOS_DIRNAME);
-      ctx.note(`Tạo ${todo.length} clip qua ${MOTION_CLIP_PROVIDER_LABEL[provider]}`, todo.map(index => `#${index + 1}`).join(', '));
-      const clipJobs = todo.map(index => ({
-        name: sceneClipName(index),
-        imagePath: resolveSceneImageAbsolutePath(ctx.workDir, scenes[index]!),
-        prompt: buildSceneMotionPrompt(scenes[index]!.prompt, scenes[index]!.motionPrompt),
-        lengthSec: sceneClipJobLengthSec(ctx.workDir, scenes, index),
-      }));
-      let failed: { name: string; reason: string }[] = [];
-      if (provider === 'muse') {
-        const result = await generateVideosFromImagesWithMuse(clipJobs, {
-          outputDir: videosDir,
-          onLog: msg => console.log(msg),
-          onProgress: (done, total, name, ok) => ctx.note(`Muse ${done}/${total}: ${name} ${ok ? 'xong' : 'không tạo được'}`),
-        });
-        failed = result.failed;
-      } else if (provider === 'meta') {
-        const result = await generateVideosFromImagesWithMeta(clipJobs, {
-          outputDir: videosDir,
-          onLog: msg => console.log(msg),
-          onProgress: (done, total, name, ok) => ctx.note(`Meta ${done}/${total}: ${name} ${ok ? 'xong' : 'không tạo được'}`),
-        });
-        failed = result.failed;
-      } else {
-        const mains = chromeProfilesService.listProfilesForLlm('video', 'flow');
-        try {
-          const result = await generateVideosFromImagesWithFailover(clipJobs, { outputDir: videosDir }, {
-            onProfileSwitch: (from, to, remaining) => ctx.note(`Flow hết lượt ở ${from.name}, chuyển sang ${to.name} (còn ${remaining} clip)`),
-          });
-          failed = result.failed;
-        } finally {
-          // Settings-only check mode leaves Chrome open on the Flow prompt bar.
-          if (!FLOW_VIDEO_SETTINGS_ONLY) await closeChromeProfiles(mains.map(profile => profile.id));
-        }
-      }
-      if (provider === 'flow' && FLOW_VIDEO_SETTINGS_ONLY) {
+      ctx.note(`Tạo ${todo.length} clip qua ${MEDIA_BROWSER_PROVIDER_LABEL[provider]}`, todo.map(index => `#${index + 1}`).join(', '));
+      const { made: madeNow, failed, settingsOnly } = await makeSceneClipFiles({
+        workDir: ctx.workDir,
+        scenes,
+        indexes: todo,
+        provider,
+        onLog: msg => console.log(msg),
+        onProgress: (done, total, name, ok) =>
+          ctx.note(`${MEDIA_BROWSER_PROVIDER_LABEL[provider]} ${done}/${total}: ${name} ${ok ? 'xong' : 'không tạo được'}`),
+        onProfileSwitch: (from, to, remaining) => ctx.note(`Flow hết lượt ở ${from}, chuyển sang ${to} (còn ${remaining} clip)`),
+      });
+      if (settingsOnly) {
         return `${FLOW_VIDEO_SETTINGS_ONLY_REASON} — Chrome đang mở ở thanh prompt của Flow để bạn kiểm tra`;
       }
 
       // Re-read: the scene list may have been re-timed to a new voice while the clips were made.
-      const latest = JSON.parse(await fsp.readFile(scenesPath, 'utf8')) as AiVideoScenePrompt[];
-      for (const index of todo) {
-        const relative = path.posix.join(AI_VIDEOS_DIRNAME, `${sceneClipName(index)}.mp4`);
-        if (latest[index] && fs.existsSync(path.join(ctx.workDir, relative))) latest[index].videoPath = relative;
+      const latest = await readManualScenes(scenesPath);
+      for (const index of madeNow) {
+        if (latest[index]) latest[index].videoPath = sceneClipRelativePath(index);
       }
-      await fsp.writeFile(scenesPath, JSON.stringify(latest, null, 2), 'utf8');
+      await writeManualScenes(scenesPath, latest);
       const made = todo.filter(index => latest[index]?.videoPath).length;
       run.artifacts.clipsGenerated = latest.filter(scene => scene.videoPath).length;
       if (run.artifacts.clipsGenerated > 0 && !run.stagesDone.includes('motion')) run.stagesDone.push('motion');
@@ -794,7 +779,7 @@ class ManualVideoService {
       for (const failure of failed) ctx.note(`${failure.name}: không tạo được clip, giữ ảnh — ${failure.reason}`);
       if (made === 0) {
         throw new AppError(
-          `Không tạo được clip nào (${failed[0]?.reason ?? `${MOTION_CLIP_PROVIDER_LABEL[provider]} không trả video`})`,
+          `Không tạo được clip nào (${failed[0]?.reason ?? `${MEDIA_BROWSER_PROVIDER_LABEL[provider]} không trả video`})`,
           502,
           provider === 'muse' ? 'MUSE_VIDEO_FAILED' : provider === 'meta' ? 'META_VIDEO_FAILED' : 'FLOW_VIDEO_FAILED',
         );
@@ -816,11 +801,11 @@ class ManualVideoService {
     this.assertIdle(run);
     const workDir = videoAgentRunDir(run.id);
     const scenesPath = path.join(workDir, SCENES_FILE);
-    const scenes = JSON.parse(await fsp.readFile(scenesPath, 'utf8')) as AiVideoScenePrompt[];
+    const scenes = await readManualScenes(scenesPath);
     if (!scenes[index]) throw new AppError(`Không có cảnh ${index + 1}`, 400, 'VALIDATION_ERROR');
     await fsp.rm(path.join(workDir, AI_VIDEOS_DIRNAME, `${sceneClipName(index)}.mp4`), { force: true });
     delete scenes[index].videoPath;
-    await fsp.writeFile(scenesPath, JSON.stringify(scenes, null, 2), 'utf8');
+    await writeManualScenes(scenesPath, scenes);
     run.artifacts.clipsGenerated = scenes.filter(scene => scene.videoPath).length;
     if (run.artifacts.clipsGenerated === 0) run.stagesDone = run.stagesDone.filter(stage => stage !== 'motion');
     run.stagesDone = run.stagesDone.filter(stage => stage !== 'video');

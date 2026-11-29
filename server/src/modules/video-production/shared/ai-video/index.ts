@@ -44,7 +44,10 @@ export {
 export {
   findOverlappingScenes,
   persistAiScenePromptsFile,
+  readAiScenePromptsFile,
+  readAiScenePromptsFileSync,
   resolveAiScenePromptsFilePath,
+  saveAiScenePromptsFile,
 } from './ai-video-scene-prompts-store.js';
 export { isTitleScene, renderTitleCardImage } from './ai-video-title-card.js';
 export {

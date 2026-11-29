@@ -1,3 +1,4 @@
+import { errorMessage } from '../../../shared/error-message.js';
 import { AppError } from '../../../shared/http/errors.js';
 import { chromeProfilesService } from '../../chrome-profiles/chrome-profiles.service.js';
 import type { LlmBrowserResponse } from '../../llm-browser/core/types.js';
@@ -43,14 +44,14 @@ export async function chatForJsonOnSubProfile<T>(options: SubProfileJsonChatOpti
           ...(options.attachments?.length ? { referenceImagePaths: options.attachments } : {}),
         });
       } catch (err) {
-        lastReason = err instanceof Error ? err.message : String(err);
+        lastReason = errorMessage(err);
         options.log(`${options.logTag} ${options.label} attempt ${attempt} failed: ${lastReason}`);
         continue;
       }
       try {
         return options.parse(extractJsonText(response));
       } catch (err) {
-        lastReason = err instanceof Error ? err.message : String(err);
+        lastReason = errorMessage(err);
         options.log(`${options.logTag} ${options.label} attempt ${attempt}: ${lastReason}`);
       }
     }

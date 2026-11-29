@@ -8,11 +8,10 @@ import {
   isUserFunctionTemplate,
 } from '../../utils/promptVariables';
 import type {
-  ImageBrowserProvider,
+  MediaBrowserProvider,
   PlaygroundProvider,
   PromptOutputType,
   PromptPlaygroundResult,
-  VideoBrowserProvider,
 } from '../../types/prompt';
 
 export interface PromptPlaygroundPanelProps {
@@ -24,8 +23,8 @@ export interface PromptPlaygroundPanelProps {
   onActiveStepChange: (index: number) => void;
   /** Saved defaults the run uses; they are changed in Settings → Chrome. */
   provider: PlaygroundProvider;
-  sceneImageProvider: ImageBrowserProvider;
-  videoProvider: VideoBrowserProvider;
+  sceneImageProvider: MediaBrowserProvider;
+  videoProvider: MediaBrowserProvider;
   variableValues: Record<string, string>;
   running: boolean;
   result: PromptPlaygroundResult | null;
