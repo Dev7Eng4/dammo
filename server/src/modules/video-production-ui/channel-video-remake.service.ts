@@ -18,7 +18,12 @@ import { READING_CHECKS_FILE, synthesizeNarration, type ReadingCheck } from '../
 import { retimeScenePromptsFile } from '../video-agent/scene-retime.js';
 import { resolveAiScenePromptsFilePath } from '../video-production/shared/ai-video/ai-video-scene-prompts-store.js';
 import { resolveNarrationVoice, type NarrationVoiceRef } from '../voice/narration-voice.js';
-import { readVoiceSettings, resolveVoicevoxDefaultSpeaker } from '../../infrastructure/tts/voice-settings.store.js';
+import {
+  findEnginePreset,
+  readVoiceSettings,
+  resolveVoicevoxDefaultSpeaker,
+  type VoiceEngine,
+} from '../../infrastructure/tts/voice-settings.store.js';
 import type { RemakeAutoConfig } from '../youtube-channels/youtube-channels.types.js';
 import { videoAgentRunner } from '../video-agent/video-agent.runner.js';
 import { youtubeChannelsRepository } from '../youtube-channels/youtube-channels.repository.js';
@@ -52,8 +57,10 @@ export interface ChannelVideoVoice {
   speaker: number;
   /** ×speed on top of the saved voice's own speed when `presetId` is set; otherwise the bare speaker's ×speed. */
   speedScale: number;
-  /** Saved VOICEVOX voice (Settings → VOICEVOX) the narration was read with. */
+  /** Saved VOICEVOX / AivisSpeech voice (Settings → Giọng đọc) the narration was read with. */
   presetId?: string;
+  /** Engine that read it; unset on narrations made before AivisSpeech voices could be picked (VOICEVOX). */
+  provider?: VoiceEngine;
   durationSec: number;
   at: string;
 }
@@ -247,12 +254,13 @@ class ChannelVideoRemakeService {
     input: { speaker: number; speedScale: number; presetId?: string },
   ): ChannelVideoScriptResponse {
     requireRemakeChannel(channelId);
-    const preset = input.presetId
-      ? readVoiceSettings().voicevox.presets.find(item => item.id === input.presetId)
-      : undefined;
-    if (input.presetId && !preset) {
-      throw new AppError('Giọng VOICEVOX đã chọn không còn trong Cài đặt — chọn lại giọng', 400, 'VOICE_PRESET_NOT_FOUND');
+    const found = input.presetId ? findEnginePreset(input.presetId) : undefined;
+    if (input.presetId && !found) {
+      throw new AppError('Giọng đã chọn không còn trong Cài đặt — chọn lại giọng', 400, 'VOICE_PRESET_NOT_FOUND');
     }
+    const preset = found?.preset;
+    // A bare speaker id is always a VOICEVOX style; a saved voice reads on its own engine.
+    const engine: VoiceEngine = found?.engine ?? 'voicevox';
     const speaker = preset?.speaker ?? input.speaker;
     const workDir = resolveProductionVideoFolder(channelId, videoId);
     const key = this.key(channelId, videoId);
@@ -267,7 +275,7 @@ class ChannelVideoRemakeService {
     void (async () => {
       try {
         await this.narrateFolder(workDir, chapters, {
-          ref: { provider: 'voicevox', ...(preset ? { presetId: preset.id } : {}), voicevoxSpeaker: speaker },
+          ref: { provider: engine, ...(preset ? { presetId: preset.id } : {}), voicevoxSpeaker: speaker },
           speaker,
           speedScale: input.speedScale,
           ...(preset ? { presetId: preset.id } : {}),
@@ -351,6 +359,7 @@ class ChannelVideoRemakeService {
       speaker: voice.speaker,
       speedScale: voice.speedScale,
       ...(voice.presetId ? { presetId: voice.presetId } : {}),
+      ...(voice.ref.provider === 'aivisspeech' ? { provider: 'aivisspeech' as const } : {}),
       durationSec: result.durationSec,
       at: new Date().toISOString(),
     };
@@ -400,19 +409,22 @@ class ChannelVideoRemakeService {
     hooks.onRemakeDone?.();
 
     this.assertVoiceFree();
-    const settings = readVoiceSettings();
-    const presetId = config.voicePresetId ?? settings.voicevox.defaultPresetId ?? undefined;
-    const preset = presetId ? settings.voicevox.presets.find(item => item.id === presetId) : undefined;
-    if (config.voicePresetId && !preset) {
-      throw new AppError('Giọng VOICEVOX đã chọn cho kênh không còn — chọn lại ở cài đặt kênh', 400, 'VOICE_PRESET_NOT_FOUND');
+    // The channel's voice may be a VOICEVOX or an AivisSpeech preset; unset = the default VOICEVOX voice.
+    const presetId = config.voicePresetId ?? readVoiceSettings().voicevox.defaultPresetId ?? undefined;
+    const found = presetId ? findEnginePreset(presetId) : undefined;
+    if (config.voicePresetId && !found) {
+      throw new AppError('Giọng đã chọn cho kênh không còn — chọn lại ở cài đặt kênh', 400, 'VOICE_PRESET_NOT_FOUND');
     }
+    const preset = found?.preset;
+    const engine: VoiceEngine = found?.engine ?? 'voicevox';
     const speaker = preset?.speaker ?? resolveVoicevoxDefaultSpeaker();
     const speedScale = config.speedScale ?? 1;
-    hooks.log(`Đọc giọng VOICEVOX (${preset?.name ?? `speaker ${speaker}`}, tốc độ ${speedScale})…`);
+    const engineName = engine === 'aivisspeech' ? 'AivisSpeech' : 'VOICEVOX';
+    hooks.log(`Đọc giọng ${engineName} (${preset?.name ?? `speaker ${speaker}`}, tốc độ ${speedScale})…`);
     this.autoNarrating = true;
     try {
       const voice = await this.narrateFolder(workDir, readScriptChapters(workDir), {
-        ref: { provider: 'voicevox', ...(preset ? { presetId: preset.id } : {}), voicevoxSpeaker: speaker },
+        ref: { provider: engine, ...(preset ? { presetId: preset.id } : {}), voicevoxSpeaker: speaker },
         speaker,
         speedScale,
         ...(preset ? { presetId: preset.id } : {}),

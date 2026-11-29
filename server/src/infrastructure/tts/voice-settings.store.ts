@@ -191,6 +191,19 @@ export function resolveEngineDefaultSpeaker(engine: VoiceEngine = 'voicevox'): n
   return resolveEngineDefaultPreset(engine)?.speaker ?? readVoiceSettings()[engine].defaultSpeaker ?? fallback;
 }
 
+/**
+ * A saved VOICEVOX or AivisSpeech voice by id, with the engine it belongs to. Preset ids are random UUIDs,
+ * so one id names one voice across both engines.
+ */
+export function findEnginePreset(id: string): { engine: VoiceEngine; preset: VoicevoxVoicePreset } | undefined {
+  const settings = readVoiceSettings();
+  for (const engine of ['voicevox', 'aivisspeech'] as const) {
+    const preset = settings[engine].presets.find(item => item.id === id);
+    if (preset) return { engine, preset };
+  }
+  return undefined;
+}
+
 /** VOICEVOX Engine URL: the Settings value, else the VOICEVOX_URL env. */
 export function resolveVoicevoxUrl(): string {
   return resolveEngineUrl('voicevox');

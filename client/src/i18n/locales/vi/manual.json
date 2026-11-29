@@ -266,6 +266,7 @@
     "voice": {
       "title": "Đọc giọng VOICEVOX",
       "groupPresets": "Giọng đã lưu (Cài đặt → VOICEVOX)",
+      "groupAivisPresets": "Giọng đã lưu (Cài đặt → AivisSpeech)",
       "groupSpeakers": "Speaker VOICEVOX (không preset)",
       "defaultMark": "mặc định",
       "presetInfo": "{{speaker}} · cao độ {{pitch}} · ngữ điệu {{intonation}} · âm lượng {{volume}} · nghỉ {{pause}}. Tốc độ đọc điền sẵn từ giọng đã lưu ({{speed}}), sửa được.",

@@ -50,6 +50,8 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
   const [script, setScript] = useState<ChannelVideoScript | null>(null);
   const [voicevox, setVoicevox] = useState<VoicevoxStatus | null>(null);
   const [presets, setPresets] = useState<VoicevoxVoicePreset[] | null>(null);
+  /** Saved AivisSpeech voices: same shape, read by the AivisSpeech engine (the server finds the engine from the id). */
+  const [aivisPresets, setAivisPresets] = useState<VoicevoxVoicePreset[]>([]);
   const [defaultPresetId, setDefaultPresetId] = useState<string | null>(null);
   /** `preset:<id>` for a saved voice, `speaker:<styleId>` for a bare VOICEVOX speaker. */
   const [choice, setChoice] = useState('');
@@ -76,6 +78,7 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
       ]);
       setVoicevox(status);
       setPresets(settings?.item.voicevox.presets ?? []);
+      setAivisPresets(settings?.item.aivisspeech?.presets ?? []);
       setDefaultPresetId(settings?.item.voicevox.defaultPresetId ?? null);
     },
     [remake],
@@ -88,6 +91,10 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
     return first ? [first, ...list.filter((p) => p !== first)] : list;
   }, [presets, defaultPresetId]);
 
+  const aivisIds = useMemo(() => new Set(aivisPresets.map((p) => p.id)), [aivisPresets]);
+  /** Every saved voice, VOICEVOX first, to look a choice up by id. */
+  const allPresets = useMemo(() => [...orderedPresets, ...aivisPresets], [orderedPresets, aivisPresets]);
+
   // Pick the voice once the video and the voice list are known: the voice this video was read with,
   // else the default saved voice, else the engine's default speaker.
   useEffect(() => {
@@ -95,7 +102,7 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
     if (!remake || !script || !voicevox || presets === null || initializedFor.current === key) return;
     initializedFor.current = key;
     const used = script.voice;
-    const usedPreset = used?.presetId ? orderedPresets.find((p) => p.id === used.presetId) : undefined;
+    const usedPreset = used?.presetId ? allPresets.find((p) => p.id === used.presetId) : undefined;
     if (used && usedPreset) {
       setChoice(PRESET_PREFIX + usedPreset.id);
       setSpeed(speedText(usedPreset.speedScale * used.speedScale));
@@ -109,11 +116,13 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
       setChoice(SPEAKER_PREFIX + voicevox.defaultSpeaker);
       setSpeed('1');
     }
-  }, [remake, script, voicevox, presets, orderedPresets, channelId, videoId]);
+  }, [remake, script, voicevox, presets, orderedPresets, allPresets, channelId, videoId]);
 
   const selectedPreset = choice.startsWith(PRESET_PREFIX)
-    ? orderedPresets.find((p) => p.id === choice.slice(PRESET_PREFIX.length))
+    ? allPresets.find((p) => p.id === choice.slice(PRESET_PREFIX.length))
     : undefined;
+  /** AivisSpeech runs on its own engine: VOICEVOX being off does not block it. */
+  const selectedIsAivis = Boolean(selectedPreset && aivisIds.has(selectedPreset.id));
 
   const running = script?.voiceJob?.status === 'running';
   useEffect(() => {
@@ -143,15 +152,20 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
       const mark = p.id === defaultPresetId ? ` (${t('channelVideo.voice.defaultMark')})` : '';
       return { value: PRESET_PREFIX + p.id, label: parts.join(' · ') + mark, group: t('channelVideo.voice.groupPresets') };
     });
+    const aivis = aivisPresets.map((p) => ({
+      value: PRESET_PREFIX + p.id,
+      label: `${p.name} · ×${speedText(p.speedScale)}`,
+      group: t('channelVideo.voice.groupAivisPresets'),
+    }));
     const speakers = (voicevox?.speakers ?? []).flatMap((s) =>
       s.styles.map((style) => ({
         value: SPEAKER_PREFIX + style.id,
         label: `${s.name} · ${style.name} (#${style.id})`,
-        ...(saved.length ? { group: t('channelVideo.voice.groupSpeakers') } : {}),
+        ...(saved.length || aivis.length ? { group: t('channelVideo.voice.groupSpeakers') } : {}),
       })),
     );
-    return [...saved, ...speakers];
-  }, [orderedPresets, defaultPresetId, voicevox, t]);
+    return [...saved, ...aivis, ...speakers];
+  }, [orderedPresets, aivisPresets, defaultPresetId, voicevox, t]);
 
   const speedOptions = useMemo(() => {
     const values = new Set(SPEED_OPTIONS);
@@ -163,7 +177,7 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
   function changeVoice(next: string) {
     setChoice(next);
     const preset = next.startsWith(PRESET_PREFIX)
-      ? orderedPresets.find((p) => p.id === next.slice(PRESET_PREFIX.length))
+      ? allPresets.find((p) => p.id === next.slice(PRESET_PREFIX.length))
       : undefined;
     // A saved voice brings its own speed; a bare speaker starts at ×1.
     setSpeed(preset ? speedText(preset.speedScale) : '1');
@@ -199,7 +213,7 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
             <p className="text-sm font-semibold text-foreground">{t('channelVideo.voice.title')}</p>
             <p className="text-xs text-muted-foreground">{t('channelVideo.voice.hint')}</p>
           </div>
-          {voicevox && !voicevox.available ? (
+          {voicevox && !voicevox.available && !selectedIsAivis ? (
             <p className="text-xs text-danger">{t('step.voice.unavailable', { name: 'VOICEVOX', url: voicevox.url })}</p>
           ) : null}
           <div className="grid gap-3 md:grid-cols-3">
@@ -230,7 +244,7 @@ export function ChannelVideoVoiceStep({ channelId, videoId, remake, onVoiced }: 
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" disabled={busy || running || !hasScript || !voicevox?.available || !choice} onClick={() => void run()}>
+            <Button size="sm" disabled={busy || running || !hasScript || (!selectedIsAivis && !voicevox?.available) || !choice} onClick={() => void run()}>
               <Mic className="size-4" />
               {running
                 ? t('channelVideo.voice.running', { progress: script?.voiceJob?.progress ?? '' })

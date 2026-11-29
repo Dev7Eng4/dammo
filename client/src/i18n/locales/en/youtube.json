@@ -443,12 +443,12 @@
     "typeRemakeVideo": "Remake video",
     "remakeAuto": {
       "label": "Auto-remake the script and narrate when preparing videos",
-      "hint": "On: \"Prepare video\" / \"Create video\" remakes the source transcript into a new script (ChatGPT/Gemini), reads it with VOICEVOX in place of the source audio, then builds metadata, thumbnail and scenes from the new script. A video the nightly skill already wrote a script for (check passed) uses that script; to get another one, remake again in the Script tab. Off: keep the source audio.",
+      "hint": "On: \"Prepare video\" / \"Create video\" remakes the source transcript into a new script (ChatGPT/Gemini), reads it with the chosen voice (VOICEVOX or AivisSpeech) in place of the source audio, then builds metadata, thumbnail and scenes from the new script. A video the nightly skill already wrote a script for (check passed) uses that script; to get another one, remake again in the Script tab. Off: keep the source audio.",
       "provider": "Remake LLM",
       "providerDefault": "From Settings",
       "promptSet": "Remake prompt set",
       "promptSetDefault": "Default ({{name}})",
-      "voice": "VOICEVOX voice",
+      "voice": "Voice (VOICEVOX / AivisSpeech)",
       "voiceDefault": "Default voice ({{name}})",
       "speed": "Reading speed"
     },

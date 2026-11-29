@@ -266,6 +266,7 @@
     "voice": {
       "title": "VOICEVOX narration",
       "groupPresets": "Saved voices (Settings → VOICEVOX)",
+      "groupAivisPresets": "Saved voices (Settings → AivisSpeech)",
       "groupSpeakers": "VOICEVOX speakers (no preset)",
       "defaultMark": "default",
       "presetInfo": "{{speaker}} · pitch {{pitch}} · intonation {{intonation}} · volume {{volume}} · pause {{pause}}. Speed is prefilled from the saved voice ({{speed}}) and can be changed.",

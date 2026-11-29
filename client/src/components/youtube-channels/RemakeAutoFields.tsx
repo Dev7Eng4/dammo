@@ -27,6 +27,7 @@ export function RemakeAutoFields({ control, enabled, disabled, channelId, select
   const { t } = useTranslation('youtube');
   const [promptSets, setPromptSets] = useState<RemakePromptSet[]>([]);
   const [voices, setVoices] = useState<VoicevoxVoicePreset[]>([]);
+  const [aivisVoices, setAivisVoices] = useState<VoicevoxVoicePreset[]>([]);
   const [defaultVoiceName, setDefaultVoiceName] = useState<string | null>(null);
 
   useAbortableEffect(
@@ -40,6 +41,7 @@ export function RemakeAutoFields({ control, enabled, disabled, channelId, select
       if (voice.status === 'fulfilled') {
         const { presets, defaultPresetId, effectiveDefaultSpeaker } = voice.value.item.voicevox;
         setVoices(presets);
+        setAivisVoices(voice.value.item.aivisspeech?.presets ?? []);
         setDefaultVoiceName(presets.find(p => p.id === defaultPresetId)?.name ?? `speaker ${effectiveDefaultSpeaker}`);
       }
     },
@@ -56,9 +58,11 @@ export function RemakeAutoFields({ control, enabled, disabled, channelId, select
     { value: '', label: t('form.remakeAuto.promptSetDefault', { name: promptSets[0]?.name ?? '—' }) },
     ...promptSets.map(set => ({ value: set.id, label: set.name })),
   ];
+  // Preset ids are unique across engines: the server finds which engine reads a saved voice from its id.
   const voiceOptions = [
     { value: '', label: t('form.remakeAuto.voiceDefault', { name: defaultVoiceName ?? '—' }) },
-    ...voices.map(voice => ({ value: voice.id, label: `${voice.name} · ${voice.speakerName}` })),
+    ...voices.map(voice => ({ value: voice.id, label: `${voice.name} · ${voice.speakerName}`, group: 'VOICEVOX' })),
+    ...aivisVoices.map(voice => ({ value: voice.id, label: `${voice.name} · ×${voice.speedScale}`, group: 'AivisSpeech' })),
   ];
   const speedOptions = SPEEDS.map(speed => ({ value: speed, label: `×${speed}` }));
   const off = disabled || !enabled;

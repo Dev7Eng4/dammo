@@ -443,12 +443,12 @@
     "typeRemakeVideo": "Remake video",
     "remakeAuto": {
       "label": "Tự remake kịch bản và đọc giọng khi chuẩn bị video",
-      "hint": "Bật: \"Chuẩn bị video\" / \"Tạo video\" remake transcript nguồn thành kịch bản mới (ChatGPT/Gemini), đọc bằng VOICEVOX thay audio gốc, rồi mới tạo metadata, thumbnail và cảnh theo kịch bản mới. Video nào đã có kịch bản skill viết sẵn (chạy hằng đêm, đã kiểm ĐẠT) thì dùng bản đó; muốn bản khác thì vào tab Kịch bản bấm remake lại. Tắt: giữ audio nguồn như cũ.",
+      "hint": "Bật: \"Chuẩn bị video\" / \"Tạo video\" remake transcript nguồn thành kịch bản mới (ChatGPT/Gemini), đọc bằng giọng đã chọn (VOICEVOX hoặc AivisSpeech) thay audio gốc, rồi mới tạo metadata, thumbnail và cảnh theo kịch bản mới. Video nào đã có kịch bản skill viết sẵn (chạy hằng đêm, đã kiểm ĐẠT) thì dùng bản đó; muốn bản khác thì vào tab Kịch bản bấm remake lại. Tắt: giữ audio nguồn như cũ.",
       "provider": "LLM remake",
       "providerDefault": "Theo Cài đặt",
       "promptSet": "Bộ prompt remake",
       "promptSetDefault": "Mặc định ({{name}})",
-      "voice": "Giọng VOICEVOX",
+      "voice": "Giọng đọc (VOICEVOX / AivisSpeech)",
       "voiceDefault": "Giọng mặc định ({{name}})",
       "speed": "Tốc độ đọc"
     },
