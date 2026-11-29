@@ -240,6 +240,11 @@ export function ensureFfmpegProgressLoggingArgs(args: string[]): string[] {
 
 /** Windows caps a command line at 32,767 chars; stay well under it. */
 const MAX_COMMAND_LINE_CHARS = 30_000;
+const WINDOWS_COMMAND_LINE_LIMIT = 32_767;
+
+function commandLineLength(args: string[]): number {
+  return args.reduce((sum, a) => sum + a.length + 3, env.ffmpegPath.length);
+}
 
 /**
  * When many `-i` inputs share one folder (e.g. hundreds of slideshow clips),
@@ -247,8 +252,7 @@ const MAX_COMMAND_LINE_CHARS = 30_000;
  * (`spawn ENAMETOOLONG`). Run ffmpeg from that folder and pass bare file names.
  */
 export function shortenFfmpegInputArgs(args: string[]): { args: string[]; cwd?: string } {
-  const length = args.reduce((sum, a) => sum + a.length + 3, env.ffmpegPath.length);
-  if (length <= MAX_COMMAND_LINE_CHARS) return { args };
+  if (commandLineLength(args) <= MAX_COMMAND_LINE_CHARS) return { args };
 
   const dirCounts = new Map<string, number>();
   for (let i = 0; i < args.length - 1; i += 1) {
@@ -282,6 +286,16 @@ function spawnFfmpegOnce(args: string[], options?: RunFfmpegOptions): Promise<Ff
   return new Promise((resolve, reject) => {
     const startedAt = performance.now();
     const shortened = shortenFfmpegInputArgs(args);
+    if (process.platform === 'win32' && commandLineLength(shortened.args) > WINDOWS_COMMAND_LINE_LIMIT) {
+      const inputs = shortened.args.filter(a => a === '-i').length;
+      reject(
+        new Error(
+          `FFmpeg command too long for Windows (${commandLineLength(shortened.args)} chars, ${inputs} inputs) — ` +
+            'split the job into fewer inputs per ffmpeg run',
+        ),
+      );
+      return;
+    }
     const proc = spawn(env.ffmpegPath, shortened.args, shortened.cwd ? { cwd: shortened.cwd } : undefined);
     let durationSec = 0;
     let stderr = '';

@@ -22,53 +22,33 @@ import {
   SS_FPS,
   SS_TEMP_SCALE_FACTOR,
 } from './slideshow.constants.js';
-import {
-  buildHardCutChain,
-  buildXfadeChain,
-  type ChainTransition,
-} from './slideshow-transitions.js';
+import { buildSlideshowChain, type SlideshowChain, type SlideshowChainClip } from './slideshow-chain.js';
+import { removeSlideshowSegments, segmentSlideshowIfLarge } from './slideshow-segments.js';
+import type { ChainTransition } from './slideshow-transitions.js';
 import type { SlideSpec, SlideshowOutputConfig, SlideshowSpec } from './slideshow.types.js';
 
-export interface PreparedSlideshow {
+export interface PreparedSlideClip extends SlideshowChainClip {
+  path: string;
+}
+
+export interface PreparedSlideshow extends SlideshowChain {
+  /** ffmpeg video inputs, in order: one per slide, or one per segment once segmented. */
   clipPaths: string[];
-  filter: string;
-  outLabel: string;
-  totalDuration: number;
+  /** The per-slide clips, kept for segmenting and for the cache prune. */
+  clips: PreparedSlideClip[];
+  /** Transition from clip i into clip i + 1 (length === clips.length - 1). */
+  transitions: ChainTransition[];
+  transitionsEnabled: boolean;
   config: SlideshowOutputConfig;
   cacheDir: string;
+  /** Set when `clipPaths` are intermediate segment files (see slideshow-segments.ts). */
+  segmentPaths?: string[];
 }
 
 export type SlideshowPreparationSpec = Omit<SlideshowSpec, 'outputPath'> & { outputPath?: string };
 
 export function slideVisibleDuration(slide: SlideSpec): number {
   return slide.durationSec + (slide.holdBeforeSec ?? 0) + (slide.holdAfterSec ?? 0);
-}
-
-function buildClipHoldPads(slides: SlideSpec[]): { filter: string; labels: string[] } {
-  const labels: string[] = [];
-  const parts: string[] = [];
-
-  slides.forEach((slide, index) => {
-    const before = slide.holdBeforeSec ?? 0;
-    const after = slide.holdAfterSec ?? 0;
-    if (before <= 0 && after <= 0) {
-      labels.push(`${index}:v`);
-      return;
-    }
-
-    const label = `hold${index}`;
-    const options: string[] = [];
-    if (before > 0) {
-      options.push(`start_mode=clone:start_duration=${before.toFixed(4)}`);
-    }
-    if (after > 0) {
-      options.push(`stop_mode=clone:stop_duration=${after.toFixed(4)}`);
-    }
-    parts.push(`[${index}:v]tpad=${options.join(':')}[${label}]`);
-    labels.push(label);
-  });
-
-  return { filter: parts.join(';'), labels };
 }
 
 export function resolveSlideshowOutputConfig(output?: Partial<SlideshowOutputConfig>): SlideshowOutputConfig {
@@ -99,9 +79,6 @@ export async function prepareSlideshow(spec: SlideshowPreparationSpec): Promise<
   await fs.mkdir(workDir, { recursive: true });
   const cacheDir = path.join(workDir, SS_CACHE_DIRNAME);
   await fs.mkdir(cacheDir, { recursive: true });
-
-  const clipPads = buildClipHoldPads(slides);
-  const visibleDurations = slides.map(slideVisibleDuration);
 
   const concurrency = resolveSlideshowClipConcurrency();
   const encoder = resolveFfmpegHwEncoder();
@@ -135,21 +112,21 @@ export async function prepareSlideshow(spec: SlideshowPreparationSpec): Promise<
     type: s.transitionToNext ?? 'fade',
     durationSec: s.transitionDurationSec ?? SS_DEFAULT_TRANSITION_DURATION,
   }));
-  const chain = isImageTransitionsEnabled()
-    ? buildXfadeChain({
-        clipCount: clipPaths.length,
-        durations: visibleDurations,
-        transitions,
-        inputLabels: clipPads.labels,
-      })
-    : buildHardCutChain(clipPaths.length, visibleDurations, clipPads.labels);
-  const filter = [clipPads.filter, chain.filter].filter(part => part.length > 0).join(';');
+  const clips: PreparedSlideClip[] = slides.map((slide, index) => ({
+    path: clipPaths[index]!,
+    visibleDurationSec: slideVisibleDuration(slide),
+    holdBeforeSec: slide.holdBeforeSec ?? 0,
+    holdAfterSec: slide.holdAfterSec ?? 0,
+  }));
+  const transitionsEnabled = isImageTransitionsEnabled();
+  const chain = buildSlideshowChain(clips, transitions, transitionsEnabled);
 
   return {
     clipPaths,
-    filter,
-    outLabel: chain.outLabel,
-    totalDuration: chain.totalDuration,
+    clips,
+    transitions,
+    transitionsEnabled,
+    ...chain,
     config: cfg,
     cacheDir,
   };
@@ -165,7 +142,7 @@ export async function assembleSlideshow(spec: SlideshowSpec): Promise<string> {
   const { workDir, outputPath } = spec;
   const log = (msg: string) => emitDetailLog(msg, spec.onLog);
 
-  const prepared = await prepareSlideshow(spec);
+  const prepared = await segmentSlideshowIfLarge(await prepareSlideshow(spec), { onLog: spec.onLog });
   const { clipPaths, config: cfg } = prepared;
   const pixFmt = resolveOutputPixelFormat();
   const slideshowEncodeOpts = {
@@ -211,6 +188,7 @@ export async function assembleSlideshow(spec: SlideshowSpec): Promise<string> {
   });
 
   await fs.unlink(filterScriptPath).catch(() => undefined);
+  await removeSlideshowSegments(prepared);
 
   log(`[slideshow] saved -> ${outputPath}`);
   return outputPath;

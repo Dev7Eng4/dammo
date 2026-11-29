@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../../../../config/env.js';
 import { emitDetailLog } from '../video-log.js';
+import { SS_SEGMENT_FILE_PREFIX } from './slideshow.constants.js';
 
 interface CacheEntry {
   path: string;
@@ -62,6 +63,8 @@ export async function pruneSlideshowCache(
 
   const retained: CacheEntry[] = [];
   for (const entry of entries) {
+    /* Segment files are only reused to retry a failed final pass; any left over are stale and large. */
+    if (path.basename(entry.path).startsWith(SS_SEGMENT_FILE_PREFIX) && await removeEntry(entry)) continue;
     if (maxAgeMs > 0 && now - entry.mtimeMs > maxAgeMs && await removeEntry(entry)) continue;
     retained.push(entry);
   }

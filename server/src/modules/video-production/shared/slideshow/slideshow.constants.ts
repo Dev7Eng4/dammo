@@ -57,6 +57,21 @@ const SS_CLIP_RENDER_LIMITS = {
 export const SS_CLIP_CRF = 18;
 export const SS_CLIP_PRESET = 'veryfast';
 
+/**
+ * Above this many slide clips the compose runs in two stages: segments of this many clips are
+ * rendered to intermediate files, then the segments are joined in the final pass. One ffmpeg
+ * process with hundreds of inputs keeps a decoder per input open (GBs of RAM) and overflows
+ * the Windows command-line limit.
+ */
+export const SS_SEGMENT_CLIPS = 40;
+/** Segments rendered at the same time (each holds up to SS_SEGMENT_CLIPS decoders). */
+export const SS_SEGMENT_CONCURRENCY = 2;
+/** Intermediate segments are encoded again in the final pass, so keep them near-lossless. */
+export const SS_SEGMENT_CRF = 16;
+export const SS_SEGMENT_PRESET = 'fast';
+/** File-name prefix of segment files in the cache folder (removed after a successful compose). */
+export const SS_SEGMENT_FILE_PREFIX = 'seg_';
+
 /** Encoder settings for the final concatenated video. */
 export const SS_FINAL_CRF = 20;
 export const SS_FINAL_PRESET = 'medium';

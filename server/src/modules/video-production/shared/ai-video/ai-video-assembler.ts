@@ -10,6 +10,7 @@ import { AppError } from '../../../../shared/http/errors.js';
 import { prepareSlideshow } from '../slideshow/slideshow-assembler.js';
 import { isKenBurnsEnabled, SS_MAX_KEN_BURNS_ANIMATION_SEC } from '../slideshow/slideshow.constants.js';
 import { pruneSlideshowCache } from '../slideshow/slideshow-cache.js';
+import { removeSlideshowSegments, segmentSlideshowIfLarge } from '../slideshow/slideshow-segments.js';
 import {
   getCaptionStylePreset,
   resolveCaptionFont,
@@ -195,7 +196,7 @@ export async function assembleReupAiSlideshowVideo(
     `[ai-video] Ken Burns supersample ${AI_SLIDESHOW_TEMP_SCALE_FACTOR}x ` +
       `(${CANVAS_W * AI_SLIDESHOW_TEMP_SCALE_FACTOR}x${CANVAS_H * AI_SLIDESHOW_TEMP_SCALE_FACTOR} working canvas for smooth pan/zoom)`,
   );
-  const preparedSlideshow = await prepareSlideshow({
+  const slideClips = await prepareSlideshow({
     slides,
     workDir,
     enableKenBurns: kenBurns,
@@ -215,6 +216,9 @@ export async function assembleReupAiSlideshowVideo(
       },
     },
   });
+  /* Long videos (hundreds of clips): join runs of clips into segment files first, so the final
+     pass below opens a handful of inputs instead of one decoder per clip. */
+  const preparedSlideshow = await segmentSlideshowIfLarge(slideClips, { onLog });
 
   const outputPath = path.join(workDir, `${outputBasename}.mp4`);
   const filterScriptPath = path.join(workDir, 'ai_video_filter.txt');
@@ -330,8 +334,11 @@ export async function assembleReupAiSlideshowVideo(
   ];
 
   log(
-    `[ai-video] One-pass compose + mux (${preparedSlideshow.clipPaths.length} clips, ` +
-      `~${preparedSlideshow.totalDuration.toFixed(1)}s)...`,
+    preparedSlideshow.segmentPaths
+      ? `[ai-video] Final compose + mux (${preparedSlideshow.segmentPaths.length} segments of ` +
+          `${slideClips.clipPaths.length} clips, ~${preparedSlideshow.totalDuration.toFixed(1)}s)...`
+      : `[ai-video] One-pass compose + mux (${preparedSlideshow.clipPaths.length} clips, ` +
+          `~${preparedSlideshow.totalDuration.toFixed(1)}s)...`,
   );
   await runFfmpegFilterComplex(mergeArgs, {
     encodeOpts: aiEncodeOpts,
@@ -349,8 +356,9 @@ export async function assembleReupAiSlideshowVideo(
     await fs.unlink(scaledSrtPath).catch(() => undefined);
   }
 
+  await removeSlideshowSegments(preparedSlideshow);
   await pruneSlideshowCache(preparedSlideshow.cacheDir, {
-    keepPaths: preparedSlideshow.clipPaths,
+    keepPaths: slideClips.clipPaths,
     onLog,
   });
 
