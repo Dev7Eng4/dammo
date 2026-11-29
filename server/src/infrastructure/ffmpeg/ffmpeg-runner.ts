@@ -238,10 +238,51 @@ export function ensureFfmpegProgressLoggingArgs(args: string[]): string[] {
   return out;
 }
 
+/** Windows caps a command line at 32,767 chars; stay well under it. */
+const MAX_COMMAND_LINE_CHARS = 30_000;
+
+/**
+ * When many `-i` inputs share one folder (e.g. hundreds of slideshow clips),
+ * their absolute paths can push the command past the Windows limit
+ * (`spawn ENAMETOOLONG`). Run ffmpeg from that folder and pass bare file names.
+ */
+export function shortenFfmpegInputArgs(args: string[]): { args: string[]; cwd?: string } {
+  const length = args.reduce((sum, a) => sum + a.length + 3, env.ffmpegPath.length);
+  if (length <= MAX_COMMAND_LINE_CHARS) return { args };
+
+  const dirCounts = new Map<string, number>();
+  for (let i = 0; i < args.length - 1; i += 1) {
+    if (args[i] === '-i' && path.isAbsolute(args[i + 1])) {
+      const dir = path.dirname(args[i + 1]);
+      dirCounts.set(dir, (dirCounts.get(dir) ?? 0) + 1);
+    }
+  }
+  let cwd: string | undefined;
+  let best = 0;
+  for (const [dir, count] of dirCounts) {
+    if (count > best) {
+      cwd = dir;
+      best = count;
+    }
+  }
+  if (!cwd || best < 2) return { args };
+
+  const out = [...args];
+  for (let i = 0; i < out.length - 1; i += 1) {
+    if (out[i] === '-i' && path.isAbsolute(out[i + 1]) && path.dirname(out[i + 1]) === cwd) {
+      const name = path.basename(out[i + 1]);
+      /* `file:` keeps names with ':' from being read as a protocol. */
+      out[i + 1] = `file:${name}`;
+    }
+  }
+  return { args: out, cwd };
+}
+
 function spawnFfmpegOnce(args: string[], options?: RunFfmpegOptions): Promise<FfmpegRunResult> {
   return new Promise((resolve, reject) => {
     const startedAt = performance.now();
-    const proc = spawn(env.ffmpegPath, args);
+    const shortened = shortenFfmpegInputArgs(args);
+    const proc = spawn(env.ffmpegPath, shortened.args, shortened.cwd ? { cwd: shortened.cwd } : undefined);
     let durationSec = 0;
     let stderr = '';
     let stalled = false;
