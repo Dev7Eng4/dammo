@@ -181,7 +181,7 @@ function countScenes(workDir: string | null): number {
   return file.scenes.length;
 }
 
-function resolveWorkDirFilePath(workDir: string, relativePath: string): string | null {
+export function resolveWorkDirFilePath(workDir: string, relativePath: string): string | null {
   const trimmed = relativePath.trim();
   if (!trimmed || trimmed.includes('\0')) return null;
 
@@ -271,7 +271,7 @@ function readVideoMetadataFields(workDir: string): {
 /** Videos with a scene-image generation currently running (one at a time per video). */
 const sceneImageJobsInFlight = new Set<string>();
 
-async function runExclusiveSceneImageJob<T>(
+export async function runExclusiveSceneImageJob<T>(
   channelId: string,
   videoId: string,
   job: () => Promise<T>,

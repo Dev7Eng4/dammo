@@ -146,7 +146,14 @@
       "generateMissingCount": "Generate missing images ({{count}})",
       "generateMissing": "Generate images for scenes without one",
       "generatingMissing": "Generating images…",
-      "generateMissingError": "Could not generate images for the missing scenes"
+      "generateMissingError": "Could not generate images for the missing scenes",
+      "splitLongerThan": "Scenes longer than",
+      "splitLongCount": "Split long scenes ({{count}})",
+      "splitting": "Splitting scenes…",
+      "splitHint": "Splits only scenes longer than the chosen length, by the narration. The first part keeps its image; generate the missing images for the new parts. Other scenes keep their images and clips.",
+      "splitDone": "Split {{split}} long scene(s) into {{added}} new scene(s) — generate the missing images next",
+      "splitNothing": "No long scene could be split (a single-sentence scene has nowhere to cut)",
+      "splitError": "Could not split the long scenes"
     },
     "table": {
       "col": {

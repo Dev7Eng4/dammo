@@ -98,6 +98,28 @@ export function regenerateMissingProductionSceneImages(
   );
 }
 
+export interface SplitLongScenesSummary {
+  longCount: number;
+  splitCount: number;
+  addedCount: number;
+}
+
+/** Split only the scenes longer than `maxSec`; the new parts come back without an image. */
+export function splitLongProductionScenes(
+  channelId: string,
+  videoId: string,
+  maxSec: number,
+  options?: FetchOptions,
+) {
+  return fetchJson<ProductionScenesResponse & { split: SplitLongScenesSummary }>(
+    `${API_V1}/video-production/videos/${encodeURIComponent(channelId)}/${encodeURIComponent(videoId)}/scenes/split-long`,
+    withSignal(
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ maxSec }) },
+      options,
+    ),
+  );
+}
+
 export function fetchProductionTranscript(
   channelId: string,
   videoId: string,

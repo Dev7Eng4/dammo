@@ -6,6 +6,7 @@ import {
   fetchProductionScenes,
   fetchProductionTranscript,
   regenerateMissingProductionSceneImages,
+  splitLongProductionScenes,
 } from '../../api/videoProduction';
 import { useAbortableEffect, useTaskQueue } from '../../hooks';
 import type { CreateVideoTaskPayload } from '../../types/taskQueue';
@@ -18,11 +19,14 @@ import type {
   ProductionVideoListItem,
 } from '../../types/videoProductionScenes';
 import { RegenerateMetadataConfirmModal } from '../youtube-channels/RegenerateMetadataConfirmModal';
-import { Button, useToast } from '../ui';
+import { Button, Select, useToast } from '../ui';
 import { CreateVideoConfirmModal, CreateVideoErrorModal } from './CreateVideoModals';
 import { PRODUCTION_METADATA_FORM_ID } from './MetadataPanel';
 import { RegenerateScenesConfirmModal } from './RegenerateScenesConfirmModal';
 import { VideoProductionDetailPanel } from './VideoProductionDetailPanel';
+
+/** Choices for "scenes longer than N seconds" when splitting long scenes. */
+const SPLIT_MAX_SEC_CHOICES = [6, 8, 10, 12, 15, 20] as const;
 
 type JobFlag = 'regenerateMetadata' | 'assembleOnly' | 'regenerateScenes';
 
@@ -105,6 +109,8 @@ export function useProductionVideoWorkspace(
   const [createVideoError, setCreateVideoError] = useState<string | null>(null);
   const [playbackVersion, setPlaybackVersion] = useState(0);
   const [regeneratingMissing, setRegeneratingMissing] = useState(false);
+  const [splitMaxSec, setSplitMaxSec] = useState(12);
+  const [splittingLong, setSplittingLong] = useState(false);
   /** Bumped when a remake narration replaced the audio, to reload transcript and scenes. */
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -136,7 +142,8 @@ export function useProductionVideoWorkspace(
     enqueueingRegenerateScenes ||
     regenerateScenesInProgress ||
     enqueueingCreateVideo ||
-    assembleInProgress;
+    assembleInProgress ||
+    splittingLong;
 
   useAbortableEffect(
     async (signal) => {
@@ -284,6 +291,32 @@ export function useProductionVideoWorkspace(
       toast.error(err instanceof Error && err.message.trim() ? err.message : t('production.scene.generateMissingError'));
     } finally {
       if (mountedRef.current) setRegeneratingMissing(false);
+    }
+  }
+
+  const longSceneCount = scenesData
+    ? scenesData.scenes.filter((scene) => scene.type !== 'title' && scene.durationSec > splitMaxSec).length
+    : 0;
+
+  async function handleSplitLongScenes() {
+    if (!selectedVideo || splittingLong || toolbarBusy || regeneratingMissing) return;
+    const { channelId, videoId } = selectedVideo;
+    setSplittingLong(true);
+    try {
+      const { split, ...data } = await splitLongProductionScenes(channelId, videoId, splitMaxSec);
+      if (!mountedRef.current) return;
+      // Image files were renumbered, so every scene URL may now point at another picture.
+      setScenesData(withSceneCacheBust(data));
+      setScenesError(null);
+      if (split.addedCount > 0) {
+        toast.success(t('production.scene.splitDone', { split: split.splitCount, added: split.addedCount }));
+      } else {
+        toast.success(t('production.scene.splitNothing'));
+      }
+    } catch (err) {
+      toast.error(err instanceof Error && err.message.trim() ? err.message : t('production.scene.splitError'));
+    } finally {
+      if (mountedRef.current) setSplittingLong(false);
     }
   }
 
@@ -454,16 +487,41 @@ export function useProductionVideoWorkspace(
         ? t('production.createVideo.creating')
         : t('production.createVideo.button')}
     </Button>
-  ) : activeTab === 'scenes' && missingImageCount > 0 ? (
-      <Button
-        type="button"
-        disabled={toolbarBusy || regeneratingMissing}
-        onClick={() => void handleGenerateMissingImages()}
-      >
-        {regeneratingMissing
-          ? t('production.scene.generatingMissing')
-          : t('production.scene.generateMissingCount', { count: missingImageCount })}
-      </Button>
+  ) : activeTab === 'scenes' && scenesData && scenesData.scenes.length > 0 ? (
+    <>
+      {missingImageCount > 0 ? (
+        <Button
+          type="button"
+          disabled={toolbarBusy || regeneratingMissing}
+          onClick={() => void handleGenerateMissingImages()}
+        >
+          {regeneratingMissing
+            ? t('production.scene.generatingMissing')
+            : t('production.scene.generateMissingCount', { count: missingImageCount })}
+        </Button>
+      ) : null}
+      <div className="ml-auto flex items-center gap-2">
+        <span className="text-xs text-muted-foreground">{t('production.scene.splitLongerThan')}</span>
+        <Select
+          className="w-24"
+          value={String(splitMaxSec)}
+          onChange={(value) => setSplitMaxSec(Number(value))}
+          disabled={splittingLong}
+          options={SPLIT_MAX_SEC_CHOICES.map((sec) => ({ value: String(sec), label: `${sec}s` }))}
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          title={t('production.scene.splitHint')}
+          disabled={toolbarBusy || regeneratingMissing || longSceneCount === 0}
+          onClick={() => void handleSplitLongScenes()}
+        >
+          {splittingLong
+            ? t('production.scene.splitting')
+            : t('production.scene.splitLongCount', { count: longSceneCount })}
+        </Button>
+      </div>
+    </>
     ) : null;
 
   const detailPanel = (

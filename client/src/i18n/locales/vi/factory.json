@@ -146,7 +146,14 @@
       "generateMissingCount": "Tạo ảnh còn thiếu ({{count}})",
       "generateMissing": "Tạo ảnh cho các scene chưa có",
       "generatingMissing": "Đang tạo ảnh…",
-      "generateMissingError": "Không tạo được ảnh cho các scene còn thiếu"
+      "generateMissingError": "Không tạo được ảnh cho các scene còn thiếu",
+      "splitLongerThan": "Cảnh dài hơn",
+      "splitLongCount": "Tách cảnh dài ({{count}})",
+      "splitting": "Đang tách cảnh…",
+      "splitHint": "Chỉ tách các cảnh dài hơn mức đã chọn theo lời đọc. Phần đầu giữ ảnh cũ, phần mới cần bấm Tạo ảnh còn thiếu. Cảnh khác giữ nguyên ảnh và clip.",
+      "splitDone": "Đã tách {{split}} cảnh dài thành {{added}} cảnh mới — bấm Tạo ảnh còn thiếu để vẽ ảnh",
+      "splitNothing": "Không có cảnh dài nào tách được (cảnh chỉ một câu thì không có chỗ cắt)",
+      "splitError": "Không tách được cảnh dài"
     },
     "table": {
       "col": {

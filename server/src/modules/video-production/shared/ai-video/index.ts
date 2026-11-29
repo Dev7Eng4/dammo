@@ -11,6 +11,8 @@ export {
   generateAiVideoImages,
   generateAiVideoImagesWithReference,
   generateAiScenePromptsForPipeline,
+  generateScenePromptsForSpans,
+  type ScenePromptSpan,
 } from './ai-video-image-generator.js';
 export { generateAiSceneSlideImages } from './ai-video-scene-image-generator.js';
 export { assembleReupAiSlideshowVideo } from './ai-video-assembler.js';

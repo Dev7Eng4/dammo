@@ -8,6 +8,7 @@ import { channelVideoMotionService } from './channel-video-motion.service.js';
 import { channelVideoRemakeService } from './channel-video-remake.service.js';
 import { startPreparingFromReadyScript } from './preparing-video.service.js';
 import { videoProductionUiService } from './video-production-ui.service.js';
+import { splitLongScenes } from './scene-split.service.js';
 
 const remakeSchema = z.object({
   provider: z.enum(['gpt', 'gemini', 'claude']).optional(),
@@ -177,6 +178,16 @@ export function createVideoProductionUiRoutes() {
       c.req.path,
     );
     return c.json(result);
+  });
+
+  /** Split only the scenes longer than maxSec; the new parts come back without an image. */
+  app.post('/videos/:channelId/:videoId/scenes/split-long', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { maxSec?: unknown };
+    const channelId = c.req.param('channelId');
+    const videoId = c.req.param('videoId');
+    const split = await splitLongScenes(channelId, videoId, Number(body.maxSec));
+    const scenes = videoProductionUiService.getScenes(channelId, videoId, c.req.path.replace(/\/split-long$/, ''));
+    return c.json({ ...scenes, split });
   });
 
   /** Ảnh → video: scene images turned into Flow clips. */

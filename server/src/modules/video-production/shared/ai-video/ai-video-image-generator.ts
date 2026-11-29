@@ -1,4 +1,5 @@
 import { srtTimestampToMs } from '../../../../infrastructure/subtitle/srt-utils.js';
+import fs from 'node:fs';
 import { mapPool } from '../../../../shared/async/map-pool.js';
 import { AppError } from '../../../../shared/http/errors.js';
 import { appSettingsService } from '../../../app-settings/app-settings.service.js';
@@ -16,6 +17,7 @@ import {
   generateCharacterPrompts,
   generateCharacterReferenceImagesFromList,
   type GenerateCharacterReferencesResult,
+  resolveCharacterReferencesFilePath,
 } from './ai-video-character-references.js';
 import {
   promoteImageReferencesToChannelMascots,
@@ -547,4 +549,93 @@ export async function generateAiScenePromptsForPipeline(
     ...result,
     pauseBeforeSceneImages: false,
   };
+}
+
+/** One transcript span to cut into shorter scenes (a long scene being split). */
+export interface ScenePromptSpan {
+  cues: TranscriptCue[];
+  /** Longest scene the LLM may cut from this span. */
+  maxDurationSec: number;
+}
+
+function readExistingCharacters(workDir: string): AiVideoCharacterReference[] {
+  try {
+    const raw = JSON.parse(fs.readFileSync(resolveCharacterReferencesFilePath(workDir), 'utf8')) as {
+      characters?: unknown;
+    };
+    return Array.isArray(raw.characters) ? (raw.characters as AiVideoCharacterReference[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Scene prompts for a few transcript spans only, with the channel's own scene template (mascot,
+ * reference or plain), one LLM call per span on one chat profile. The reference flow reuses the
+ * video's existing characters and never redesigns them. A span that fails comes back as null, so
+ * one bad answer does not stop the others. Nothing is written to the scene file.
+ */
+export async function generateScenePromptsForSpans(
+  pipelineInput: GenerateAiVideoImagesInput,
+  spans: ScenePromptSpan[],
+): Promise<Array<AiVideoScenePrompt[] | null>> {
+  if (spans.length === 0) return [];
+  const log = (msg: string) => emitDetailLog(msg, pipelineInput.onLog);
+  const mascotChecked = await withChannelMascot(pipelineInput);
+  const input =
+    isSeniorNutritionTestNiche(mascotChecked.nicheId) && !mascotChecked.mascotProfile
+      ? { ...mascotChecked, useReferenceImage: true }
+      : mascotChecked;
+
+  let options: { promptKey?: string; charactersJson?: string; requireReferences?: boolean } = {};
+  if (input.useReferenceImage) {
+    const characters = readExistingCharacters(input.workDir);
+    if (characters.length > 0) {
+      options = {
+        promptKey: resolveReferenceFlowPromptKeys(input)[1],
+        charactersJson: isSeniorNutritionTestNiche(input.nicheId)
+          ? seniorNutritionSceneCharactersJson(characters)
+          : JSON.stringify(
+              characters.map(character => ({
+                id: character.id,
+                name: character.name,
+                description: character.description,
+              })),
+            ),
+        requireReferences: true,
+      };
+    } else {
+      log('[ai-video] No character-references.json → splitting with the plain scene template');
+    }
+  }
+
+  const profile = resolveAiScenePromptProfiles(1)[0];
+  if (!profile) {
+    throw new AppError('No chat profile available for scene prompts', 400, 'NO_CHAT_PROFILE');
+  }
+  const provider = contentTaskProvider('scenePrompt');
+  log(`[ai-video] Split long scenes: ${spans.length} span(s) on profile ${profile.name}`);
+
+  const results: Array<AiVideoScenePrompt[] | null> = [];
+  try {
+    await llmBrowserService.open(profile.id, provider);
+    for (const [index, span] of spans.entries()) {
+      const job: DensityChunkJob = {
+        density: 'high',
+        chunkIndex: index,
+        totalChunks: spans.length,
+        maxDurationSec: span.maxDurationSec,
+        transcriptChunk: span.cues,
+      };
+      try {
+        results.push(await executeScenePromptChunk(profile.id, input, job, options));
+      } catch (err) {
+        log(`[ai-video] Split span ${index + 1}/${spans.length} failed: ${err instanceof Error ? err.message : err}`);
+        results.push(null);
+      }
+    }
+  } finally {
+    await chromeProfilesService.closeProfiles([profile.id]);
+  }
+  return results;
 }

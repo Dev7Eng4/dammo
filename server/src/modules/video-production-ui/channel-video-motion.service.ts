@@ -70,6 +70,11 @@ function statFile(filePath: string | null): fs.Stats | undefined {
 class ChannelVideoMotionService {
   private jobs = new Map<string, ChannelVideoMotionJob>();
 
+  /** True while clips are being made for the video (its scene indexes must not shift). */
+  isRunning(channelId: string, videoId: string): boolean {
+    return this.jobs.get(this.key(channelId, videoId))?.status === 'running';
+  }
+
   private key(channelId: string, videoId: string): string {
     return `${channelId}:${videoId}`;
   }
