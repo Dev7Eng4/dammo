@@ -29,6 +29,10 @@ import type {
   MetaImageConcurrencyMode,
 } from './ai-video.types.js';
 import { contentTaskProvider } from '../../../prompts/content-task.js';
+import {
+  buildSeniorNutritionCharacterPrompt,
+  isSeniorNutritionTestNiche,
+} from './senior-nutrition-test-prompts.js';
 
 const MAX_LLM_RETRIES = 3;
 const IMAGE_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'] as const;
@@ -41,6 +45,8 @@ export interface GenerateCharacterReferencesInput {
   language: PromptLanguage;
   /** Human-readable niche from metadata (`detected_niche`); passed into character prompt template. */
   detectedNiche?: string;
+  /** Channel niche id; only used by the temporary hard-coded test prompts (senior-nutrition-test-prompts.ts). */
+  nicheId?: string;
   /** Character design template key (step 1 of the reference flow); defaults to the `all` flow key. */
   promptKey?: string;
   onLog?: (msg: string) => void;
@@ -136,16 +142,29 @@ export async function resolveCharacterReferenceImagePaths(
   return paths;
 }
 
+/**
+ * The character design prompt text. TODO(dynamic): the hard-coded branch is a temporary test for the senior
+ * nutrition niche (see senior-nutrition-test-prompts.ts); drop it so only the prompt-set template remains.
+ */
+async function renderCharacterDesignPrompt(
+  input: GenerateCharacterReferencesInput,
+  transcriptJson: string,
+): Promise<string> {
+  const niche = input.detectedNiche ?? '';
+  if (isSeniorNutritionTestNiche(input.nicheId)) return buildSeniorNutritionCharacterPrompt(transcriptJson, niche);
+  return executePromptTemplate(input.language, input.promptKey ?? CREATE_CHARACTERS_DESIGN_PROMPT_KEY, [
+    transcriptJson,
+    input.visualStyle.rule,
+    niche,
+  ]);
+}
+
 async function generateCharacterPromptsViaLlm(
   input: GenerateCharacterReferencesInput,
   transcriptJson: string,
   log: (msg: string) => void,
 ): Promise<AiVideoCharacterReference[]> {
-  const userPrompt = await executePromptTemplate(input.language, input.promptKey ?? CREATE_CHARACTERS_DESIGN_PROMPT_KEY, [
-    transcriptJson,
-    input.visualStyle.rule,
-    input.detectedNiche ?? '',
-  ]);
+  const userPrompt = await renderCharacterDesignPrompt(input, transcriptJson);
 
   const profile = pickAiScenePromptChromeProfile();
   log(`[ai-video] Mở Chrome profile ${profile.name} cho character design...`);
@@ -333,12 +352,7 @@ export async function generateCharacterPrompts(
     throw new AppError('No transcript cues available for character design', 400, 'INVALID_INPUT');
   }
 
-  const niche = input.detectedNiche ?? '';
-  const overheadPrompt = await executePromptTemplate(input.language, input.promptKey ?? CREATE_CHARACTERS_DESIGN_PROMPT_KEY, [
-    '',
-    input.visualStyle.rule,
-    niche,
-  ]);
+  const overheadPrompt = await renderCharacterDesignPrompt(input, '');
   const overheadChars = overheadPrompt.length;
   const maxTranscriptChars = AI_VIDEO_CHARACTER_DESIGN_MAX_PROMPT_CHARS - overheadChars;
 

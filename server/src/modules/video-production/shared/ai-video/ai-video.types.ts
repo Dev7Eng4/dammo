@@ -48,6 +48,8 @@ export interface AiVideoCharacterReference {
   id: string;
   name: string;
   description: string;
+  /** Short identity line (name, age, gender, nationality, outfit) when the design prompt returns `base_identity`. */
+  baseIdentity?: string;
   prompt: string;
   /** Relative path under workDir when image exists, e.g. image-references/tanaka.jpg */
   path?: string;
@@ -86,6 +88,8 @@ export interface GenerateAiVideoImagesInput {
   language: PromptLanguage;
   /** Human-readable niche from metadata (`detected_niche`); passed into scene prompt templates. */
   detectedNiche?: string;
+  /** Channel niche id (niches.json key). Only used by the temporary hard-coded test prompts (senior-nutrition-test-prompts.ts). */
+  nicheId?: string;
   /** When set, only the first N seconds of transcript are used for scene prompts. */
   maxTranscriptSec?: number;
   /** Per-density max scene duration override (defaults 8 / 30 / 60). */

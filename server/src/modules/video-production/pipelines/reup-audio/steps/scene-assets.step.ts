@@ -85,6 +85,7 @@ export async function runSceneAssetsStep(
         audioPath: downloaded.audioPath,
         language: destination.language,
         detectedNiche: ctx.videoMeta?.detected_niche?.trim() ?? '',
+        nicheId: destination.niche,
         maxTranscriptSec: options.maxTranscriptSec,
         densityMaxSceneSec: capSceneDensity(destination.aiSceneDensityMaxSec, options.maxSceneSec),
         useReferenceImage,

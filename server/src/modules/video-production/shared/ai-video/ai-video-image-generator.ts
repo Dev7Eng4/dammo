@@ -5,6 +5,11 @@ import { appSettingsService } from '../../../app-settings/app-settings.service.j
 import { chromeProfilesService } from '../../../chrome-profiles/chrome-profiles.service.js';
 import { llmBrowserService } from '../../../llm-browser/text/text.service.js';
 import { executePromptTemplate } from '../../../prompts/prompts.file-store.js';
+import {
+  buildSeniorNutritionScenePrompt,
+  isSeniorNutritionTestNiche,
+  seniorNutritionSceneCharactersJson,
+} from './senior-nutrition-test-prompts.js';
 import { persistLlmParseFailure } from '../meta/persist-llm-failure.js';
 import type { ChromeProfile } from '../../../chrome-profiles/chrome-profiles.types.js';
 import {
@@ -172,7 +177,16 @@ async function executeScenePromptChunk(
         ]
       : [JSON.stringify(job.transcriptChunk), input.visualStyle.rule, niche, job.maxDurationSec];
 
-  const userPrompt = await executePromptTemplate(input.language, promptKey, args);
+  // TODO(dynamic): temporary hard-coded test for the senior nutrition niche; drop so only the prompt-set template remains.
+  const userPrompt =
+    isSeniorNutritionTestNiche(input.nicheId) && options?.charactersJson !== undefined && !input.mascotProfile
+      ? buildSeniorNutritionScenePrompt(
+          JSON.stringify(job.transcriptChunk),
+          niche,
+          job.maxDurationSec,
+          options.charactersJson,
+        )
+      : await executePromptTemplate(input.language, promptKey, args);
 
   const chunkStartMs = srtTimestampToMs(job.transcriptChunk[0].startTime);
   const chunkEndMs = srtTimestampToMs(job.transcriptChunk[job.transcriptChunk.length - 1].endTime);
@@ -393,6 +407,7 @@ export async function generateAiVideoImagesWithReference(
     subtitlePath: input.subtitlePath,
     language: input.language,
     detectedNiche: input.detectedNiche,
+    nicheId: input.nicheId,
     onLog: input.onLog,
   });
 
@@ -416,13 +431,16 @@ export async function generateAiVideoImagesWithReference(
     `[ai-video] LLM chunks (with reference): high=${prepared.chunks.high.length}, medium=${prepared.chunks.medium.length}, low=${prepared.chunks.low.length}`,
   );
 
-  const charactersJson = JSON.stringify(
-    characters.map((character: AiVideoCharacterReference) => ({
-      id: character.id,
-      name: character.name,
-      description: character.description,
-    })),
-  );
+  // TODO(dynamic): the test branch sends { id, name, base_identity } only; drop it with senior-nutrition-test-prompts.ts.
+  const charactersJson = isSeniorNutritionTestNiche(input.nicheId)
+    ? seniorNutritionSceneCharactersJson(characters)
+    : JSON.stringify(
+        characters.map((character: AiVideoCharacterReference) => ({
+          id: character.id,
+          name: character.name,
+          description: character.description,
+        })),
+      );
 
   const parallelProfiles = resolveParallelScenePromptProfiles(appSettingsService.get().aiScenePromptConcurrency);
   const excludeFlowProfileIds = parallelProfiles?.reservedFlowProfileIds ?? [];
@@ -507,7 +525,13 @@ async function withChannelMascot(input: GenerateAiVideoImagesInput): Promise<Gen
 export async function generateAiScenePromptsForPipeline(
   pipelineInput: GenerateAiVideoImagesInput,
 ): Promise<GenerateAiVideoImagesResult & { pauseBeforeSceneImages: boolean; characters?: AiVideoCharacterReference[] }> {
-  const input = await withChannelMascot(pipelineInput);
+  const mascotChecked = await withChannelMascot(pipelineInput);
+  // TODO(dynamic): temporary test — the senior nutrition niche always uses the reference flow (character design +
+  // scene prompts) with the hard-coded prompts in senior-nutrition-test-prompts.ts. Remove with that file.
+  const input =
+    isSeniorNutritionTestNiche(mascotChecked.nicheId) && !mascotChecked.mascotProfile
+      ? { ...mascotChecked, useReferenceImage: true }
+      : mascotChecked;
   if (input.useReferenceImage) {
     const result = await generateAiVideoImagesWithReference(input);
     return {

@@ -580,6 +580,7 @@ const tools = [
         ...(voiced && run.artifacts.audioPath ? { audioPath: run.artifacts.audioPath } : {}),
         language: destination.language,
         detectedNiche: destination.niche,
+        nicheId: destination.niche,
         densityMaxSceneSec: destination.aiSceneDensityMaxSec,
         useReferenceImage,
         sceneImageFlow,

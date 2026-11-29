@@ -141,6 +141,7 @@ function validateCharacterReference(value: unknown): AiVideoCharacterReference |
   const name = typeof value.name === 'string' ? value.name.trim() : '';
   const description = typeof value.description === 'string' ? value.description.trim() : '';
   const prompt = typeof value.prompt === 'string' ? value.prompt.trim() : '';
+  const baseIdentity = typeof value.base_identity === 'string' ? value.base_identity.trim() : '';
 
   if (!id || !name || !prompt) {
     return null;
@@ -149,7 +150,8 @@ function validateCharacterReference(value: unknown): AiVideoCharacterReference |
   return {
     id,
     name,
-    description,
+    description: description || baseIdentity,
+    ...(baseIdentity ? { baseIdentity } : {}),
     prompt,
   };
 }
