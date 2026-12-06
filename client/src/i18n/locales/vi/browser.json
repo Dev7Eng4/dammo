@@ -9,6 +9,8 @@
       "editName": "Sửa tên",
       "open": "Mở",
       "opening": "Đang mở…",
+      "delete": "Xóa",
+      "deleteCount": "Xóa ({{count}})",
       "add": "Thêm profile"
     },
     "table": {
@@ -16,11 +18,18 @@
         "name": "TÊN",
         "llmContent": "LLM CONTENT",
         "llmImage": "LLM IMAGE",
-        "llmVideo": "LLM VIDEO",
-        "profileId": "PROFILE ID"
+        "llmVideo": "LLM VIDEO"
       },
       "llmNone": "— Không —",
-      "empty": "Chưa có Chrome profile nào. Thêm một profile để bắt đầu."
+      "empty": "Chưa có Chrome profile nào. Thêm một profile để bắt đầu.",
+      "museRest": "Muse nghỉ tới {{time}}",
+      "museRestKind": {
+        "daily": "hết lượt trong ngày",
+        "rate": "gửi quá nhanh",
+        "tokens": "hết token"
+      },
+      "museRestTitle": "Muse báo giới hạn ({{kind}}) nên app không dùng profile này cho Muse tới {{time}}.",
+      "museRestClear": "Bỏ nghỉ"
     },
     "add": {
       "title": "Thêm Chrome profile",
@@ -37,13 +46,24 @@
       "save": "Lưu thay đổi",
       "error": "Không thể cập nhật tên profile"
     },
+    "delete": {
+      "title": "Xóa Chrome profile",
+      "body": "Xóa profile <name>{{name}}</name>?",
+      "bodyMany": "Xóa {{count}} profile sau?",
+      "warning": "Thư mục dữ liệu Chrome của profile (đăng nhập, cookie) cũng bị xóa và không khôi phục được."
+    },
     "toast": {
+      "deleted": "Đã xóa Chrome profile \"{{name}}\"",
+      "deleteError": "Không thể xóa profile",
+      "deletedMany": "Đã xóa {{count}} Chrome profile",
       "created": "Đã tạo Chrome profile thành công",
       "renamed": "Đã cập nhật tên Chrome profile",
       "llmError": "Không thể cập nhật LLM của profile",
       "opened": "Đã mở Chrome profile \\\"{{name}}\\\"",
       "openError": "Không thể mở profile",
-      "loadError": "Không thể tải profile"
+      "loadError": "Không thể tải profile",
+      "museRestCleared": "Đã cho profile dùng lại Muse",
+      "museRestError": "Không bỏ được thời gian nghỉ Muse"
     }
   },
   "gpm": {

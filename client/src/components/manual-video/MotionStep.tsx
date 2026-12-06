@@ -7,13 +7,11 @@ import { fetchPromptSettings } from '../../api/prompts'
 import { useAbortableEffect } from '../../hooks'
 import { cn } from '../../lib/cn'
 import { Button, useToast } from '../ui'
+import { CLIP_MAX_SEC, clipWindowSec, planScheduledClips, toSec } from './clipSchedule'
 
-/** Same values as the server: intro window, length of one Flow clip, image run between interleaved clips. */
+/** Same values as the server: intro window, longest Flow / Muse clip. */
 const INTRO_SEC = 60
-const CLIP_SEC = 8
-/** After the intro, the next clip starts this long after the previous clip starts. */
-const INTERLEAVED_MIN_GAP_SEC = 90
-const INTERLEAVED_MAX_GAP_SEC = 150
+const CLIP_SEC = CLIP_MAX_SEC
 const MODES: ManualMotionMode[] = ['intro', 'interleaved', 'full', 'scenes']
 const PROVIDERS: MediaBrowserProvider[] = ['flow', 'muse', 'meta']
 /** Remembered per browser: the last clip maker picked in this step. Unset → the "Tạo video" choice in Settings. */
@@ -36,43 +34,6 @@ function storeProvider(provider: MediaBrowserProvider): void {
   }
 }
 
-function toSec(srt: string): number {
-  const match = /(\d+):(\d+):(\d+)[,.](\d+)/.exec(srt)
-  return match ? Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]) + Number(match[4]) / 1000 : 0
-}
-
-/** Mirrors the server's `selectInterleavedScenes`: longer-than-clip scenes freeze, so they cost more. */
-function clipFitCost(durationSec: number): number {
-  return durationSec > CLIP_SEC ? (durationSec - CLIP_SEC) * 3 : CLIP_SEC - durationSec
-}
-
-function interleavedIndexes(eligible: ManualSceneItem[]): Set<number> {
-  const picked = new Set<number>()
-  let cursor = 0
-  while (cursor < eligible.length && toSec(eligible[cursor]!.startTime) < INTRO_SEC) {
-    picked.add(eligible[cursor]!.index)
-    cursor += 1
-  }
-  const start = (i: number) => toSec(eligible[i]!.startTime)
-  let lastStart = cursor > 0 ? start(cursor - 1) : 0
-  for (;;) {
-    while (cursor < eligible.length && start(cursor) < lastStart + INTERLEAVED_MIN_GAP_SEC) cursor += 1
-    if (cursor >= eligible.length) break
-    let best = cursor
-    for (let i = cursor + 1; i < eligible.length && start(i) <= lastStart + INTERLEAVED_MAX_GAP_SEC; i += 1) {
-      if (clipFitCost(eligible[i]!.durationSec) < clipFitCost(eligible[best]!.durationSec)) best = i
-    }
-    picked.add(eligible[best]!.index)
-    lastStart = start(best)
-    cursor = best + 1
-  }
-  return picked
-}
-
-/** 90 → "1:30", 150 → "2:30". */
-function fmtGap(sec: number): string {
-  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
-}
 
 function shortTime(srt: string): string {
   return srt.replace(/^00:/, '').replace(/,\d+$/, '')
@@ -139,9 +100,12 @@ export function MotionStep({
   if (scenes === null) return <div className="h-24 animate-pulse rounded-lg bg-muted" />
 
   const eligible = (scene: ManualSceneItem) => scene.hasImage && scene.title === undefined
-  const interleaved = mode === 'interleaved' ? interleavedIndexes(scenes.filter(eligible)) : null
-  const modeLabel = (value: ManualMotionMode) =>
-    t(`motion.modes.${value}`, { sec: INTRO_SEC, min: fmtGap(INTERLEAVED_MIN_GAP_SEC), max: fmtGap(INTERLEAVED_MAX_GAP_SEC) })
+  // Interleaved: clip start (position in the list) → seconds it fills, its span included.
+  const interleaved =
+    mode === 'interleaved'
+      ? new Map(planScheduledClips(scenes).map((clip) => [scenes[clip.index]!.index, { span: clip.span, sec: clipWindowSec(scenes, clip.index, clip.span) }]))
+      : null
+  const modeLabel = (value: ManualMotionMode) => t(`motion.modes.${value}`, { sec: INTRO_SEC })
   const targets = scenes.filter(
     (scene) =>
       eligible(scene) &&
@@ -150,9 +114,10 @@ export function MotionStep({
         (interleaved?.has(scene.index) ?? false) ||
         (mode === 'scenes' && picked.has(scene.index))),
   )
+  const shownSec = (scene: ManualSceneItem) => interleaved?.get(scene.index)?.sec ?? scene.durationSec
   const todo = targets.filter((scene) => !scene.hasClip)
-  const frozen = targets.filter((scene) => scene.durationSec > CLIP_SEC)
-  const frozenSec = Math.round(frozen.reduce((sum, scene) => sum + scene.durationSec - CLIP_SEC, 0))
+  const frozen = targets.filter((scene) => shownSec(scene) > CLIP_SEC)
+  const frozenSec = Math.round(frozen.reduce((sum, scene) => sum + shownSec(scene) - CLIP_SEC, 0))
   const clipCount = scenes.filter((scene) => scene.hasClip).length
 
   function copyPrompt(scene: ManualSceneItem) {
@@ -255,8 +220,12 @@ export function MotionStep({
                   ) : null}
                   #{scene.index + 1}
                 </label>
-                <span className={cn('tabular-nums', scene.durationSec > CLIP_SEC && isTarget && 'text-warning')}>
+                <span className={cn('tabular-nums', shownSec(scene) > CLIP_SEC && isTarget && 'text-warning')}>
                   {shortTime(scene.startTime)}–{shortTime(scene.endTime)} · {scene.durationSec.toFixed(1)}s
+                  {(interleaved?.get(scene.index)?.span ?? 1) > 1
+                    ? ` · ${t('motion.covers', { count: interleaved!.get(scene.index)!.span - 1, sec: shownSec(scene).toFixed(1) })}`
+                    : ''}
+                  {scene.clip && eligible(scene) ? ` · ${t('motion.llmPick')}` : ''}
                 </span>
               </div>
               <div className="mt-auto flex flex-wrap gap-1.5">

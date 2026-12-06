@@ -69,38 +69,32 @@ function validateScenePrompt(
     return null;
   }
 
+  const base = { prompt, startTime: value.startTime.trim(), endTime: value.endTime.trim(), ...parseClipMark(value) };
+
   const requireReferences = options?.requireReferences === true;
-  if (requireReferences) {
+  if (requireReferences || 'references' in value) {
     const references = parseReferenceIds(value.references);
     if (!references) {
       return null;
     }
-    return {
-      prompt,
-      startTime: value.startTime.trim(),
-      endTime: value.endTime.trim(),
-      references,
-    };
+    return { ...base, references };
   }
 
-  if ('references' in value) {
-    const references = parseReferenceIds(value.references);
-    if (!references) {
-      return null;
-    }
-    return {
-      prompt,
-      startTime: value.startTime.trim(),
-      endTime: value.endTime.trim(),
-      references,
-    };
-  }
+  return base;
+}
 
-  return {
-    prompt,
-    startTime: value.startTime.trim(),
-    endTime: value.endTime.trim(),
-  };
+/** Longest motion text kept from the LLM (the Flow prompt adds its own fixed rules around it). */
+const MOTION_PROMPT_MAX_CHARS = 400;
+
+/**
+ * Optional clip mark the scene LLM adds under the clip schedule: `clip: true` and the motion for the
+ * clip (`motionPrompt`, or `motion`). A motion without the mark still counts as a mark. Never fails the scene.
+ */
+function parseClipMark(value: Record<string, unknown>): Pick<AiVideoScenePrompt, 'clip' | 'motionPrompt'> {
+  const rawMotion = typeof value.motionPrompt === 'string' ? value.motionPrompt : typeof value.motion === 'string' ? value.motion : '';
+  const motionPrompt = rawMotion.replace(/\s+/g, ' ').trim().slice(0, MOTION_PROMPT_MAX_CHARS);
+  const clip = value.clip === true || value.clip === 'true' || (value.clip === undefined && motionPrompt.length > 0);
+  return clip ? { clip: true, ...(motionPrompt ? { motionPrompt } : {}) } : {};
 }
 
 export function tryParseAiVideoSceneResponse(

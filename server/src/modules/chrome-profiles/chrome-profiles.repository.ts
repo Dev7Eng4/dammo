@@ -6,6 +6,8 @@ import {
   LLM_VIDEO_OPTIONS,
   type ChromeProfile,
   type ChromeProfilesStore,
+  type MuseMediaKind,
+  type MuseRest,
   type UpdateChromeProfileLlmsInput,
 } from './chrome-profiles.types.js';
 
@@ -21,6 +23,31 @@ function pickOptions<T extends string>(options: readonly T[], value: unknown): T
   const raw: unknown[] = Array.isArray(value) ? value : typeof value === 'string' ? [value] : [];
   const picked = options.filter((option) => raw.includes(option));
   return picked.length > 0 ? picked : undefined;
+}
+
+const MUSE_REST_KINDS: readonly MuseRest['kind'][] = ['daily', 'rate', 'tokens'];
+
+function normalizeMuseRest(value: unknown): MuseRest | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const rest = value as Partial<MuseRest>;
+  if (typeof rest.until !== 'string' || Number.isNaN(Date.parse(rest.until))) return undefined;
+  const normalized: MuseRest = {
+    until: rest.until,
+    kind: rest.kind && MUSE_REST_KINDS.includes(rest.kind) ? rest.kind : 'daily',
+  };
+  if (typeof rest.reason === 'string' && rest.reason.trim()) normalized.reason = rest.reason.trim().slice(0, 200);
+  return normalized;
+}
+
+/** Keeps rests that are still running; an expired one is dropped. */
+function normalizeMuseRests(value: unknown, now = Date.now()): ChromeProfile['museRest'] {
+  if (!value || typeof value !== 'object') return undefined;
+  const result: Partial<Record<MuseMediaKind, MuseRest>> = {};
+  for (const media of ['image', 'video'] as const) {
+    const rest = normalizeMuseRest((value as Record<string, unknown>)[media]);
+    if (rest && Date.parse(rest.until) > now) result[media] = rest;
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
 }
 
 function normalizeProfile(profile: ChromeProfile): ChromeProfile {
@@ -40,6 +67,8 @@ function normalizeProfile(profile: ChromeProfile): ChromeProfile {
   if (llmImage) normalized.llmImage = llmImage;
   const llmVideo = pickOptions(LLM_VIDEO_OPTIONS, profile.llmVideo);
   if (llmVideo) normalized.llmVideo = llmVideo;
+  const museRest = normalizeMuseRests(profile.museRest);
+  if (museRest) normalized.museRest = museRest;
   return normalized;
 }
 
@@ -85,6 +114,20 @@ export class ChromeProfilesRepository {
     return profile;
   }
 
+  /** Remove the profile from the list; false when it was not there. */
+  remove(id: string): boolean {
+    let removed = false;
+    this.saveStore((store) => {
+      const profiles = store.profiles.map(normalizeProfile).filter((profile) => {
+        if (profile.id !== id) return true;
+        removed = true;
+        return false;
+      });
+      return { profiles };
+    });
+    return removed;
+  }
+
   updateName(id: string, name: string): ChromeProfile | null {
     let updated: ChromeProfile | null = null;
 
@@ -111,6 +154,28 @@ export class ChromeProfilesRepository {
 
         // normalizeProfile drops empty lists and unknown values.
         updated = normalizeProfile({ ...normalized, ...input } as ChromeProfile);
+        return updated;
+      }),
+    }));
+
+    return updated;
+  }
+
+  /** Set (or with `null` clear) the Muse rest of one media; `media` undefined clears both. */
+  setMuseRest(id: string, media: MuseMediaKind | undefined, rest: MuseRest | null): ChromeProfile | null {
+    let updated: ChromeProfile | null = null;
+
+    this.saveStore((store) => ({
+      profiles: store.profiles.map((profile) => {
+        const normalized = normalizeProfile(profile);
+        if (normalized.id !== id) return normalized;
+
+        const next: Partial<Record<MuseMediaKind, MuseRest>> = media ? { ...normalized.museRest } : {};
+        if (media) {
+          if (rest) next[media] = rest;
+          else delete next[media];
+        }
+        updated = normalizeProfile({ ...normalized, museRest: next });
         return updated;
       }),
     }));

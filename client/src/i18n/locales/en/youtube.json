@@ -541,7 +541,7 @@
     "copyFolderError": "Could not copy video folder path",
     "copyFolderTitle": "Copy video folder path",
     "changeThumb": "Change thumbnail",
-    "removeWatermark": "Remove watermark (Meta)",
+    "removeWatermark": "Remove watermark",
     "removingWatermark": "Removing watermark via Meta…",
     "removeWatermarkSaveFirst": "Save the new thumbnail before removing the watermark",
     "removeWatermarkSuccess": "Thumbnail watermark removed",

@@ -22,7 +22,7 @@ import { youtubeDl } from '../infrastructure/youtube/youtube-dl-client.js';
 import { downloadYoutubeTranscript, type TranscriptLanguage } from '../infrastructure/youtube/youtube-transcript-downloader.js';
 import { extractYoutubeVideoId } from '../infrastructure/youtube/youtube-url.js';
 import { cleanSrt } from '../infrastructure/subtitle/clean-srt.js';
-import { chapterProblems, sourceCopiedSentences } from '../modules/script-remake/script-remake.quality.js';
+import { chapterProblems, hookSentences, isBeatMark, sourceCopiedSentences } from '../modules/script-remake/script-remake.quality.js';
 import { splitSentences, transcriptToPlainText } from '../modules/script-remake/script-remake.service.js';
 import { validateLength } from '../modules/video-agent/outline-rules.js';
 import { NARRATION_CHARS_PER_MIN } from '../modules/video-agent/script-writer.js';
@@ -283,8 +283,10 @@ function check(args: string[], flags: Record<string, string[]>) {
   const file = args[0] ? path.resolve(args[0]) : '';
   if (!file || !fs.existsSync(file)) throw new Error(`Không có file kịch bản: ${args[0] ?? ''}`);
   const text = fs.readFileSync(file, 'utf8');
-  const { title, chapters } = parseScript(text);
-  if (!chapters.length) throw new Error('Kịch bản trống hoặc sai định dạng (cần "# title" và "## 1. …").');
+  const { title, chapters: lined } = parseScript(text);
+  if (!lined.length) throw new Error('Kịch bản trống hoặc sai định dạng (cần "# title" và "## 1. …").');
+  // （間） lines are silence for the voice: kept for the beat checks, left out of every other measure.
+  const chapters = lined.map(c => ({ heading: c.heading, sentences: c.sentences.filter(s => !isBeatMark(s)) }));
   const part = Boolean(flags.part);
   const narration = chapters.map(c => c.sentences.join('')).join('\n');
   const totalChars = chapters.reduce((sum, c) => sum + c.sentences.join('').length, 0);
@@ -318,7 +320,7 @@ function check(args: string[], flags: Record<string, string[]>) {
   const targetChars = part ? Math.round(totalChars / chapters.length) : Math.round((minutes * CHARS_PER_MIN) / chapters.length);
   console.log(`«${title}» — ${chapters.length} chương, ${totalChars} ký tự, khoảng ${estimated} phút${part ? ' (chưa xong)' : ` (dự định ${minutes})`}`);
   for (const [index, chapter] of chapters.entries()) {
-    const problems = chapterProblems({ sentences: chapter.sentences, previous: chapters.slice(0, index).map(c => c.sentences), targetChars }).filter(
+    const problems = chapterProblems({ sentences: lined[index]!.sentences, previous: chapters.slice(0, index).map(c => c.sentences), targetChars }).filter(
       problem => !problem.startsWith('〇〇') || hasPlaceholder(chapter.sentences.join('')),
     );
     for (const source of sources) {
@@ -329,7 +331,10 @@ function check(args: string[], flags: Record<string, string[]>) {
     if (unreadable.length) problems.push(`ký hiệu khó đọc thành tiếng: ${unreadable.slice(0, 3).map(s => `「${s}」`).join('')}`);
     const long = chapter.sentences.filter(s => s.length > LONG_SENTENCE);
     if (long.length) warnings.push(`chương ${index + 1}: ${long.length} câu dài hơn ${LONG_SENTENCE} ký tự`);
-    console.log(`${problems.length ? '✗' : '✓'} ${index + 1}. ${chapter.heading} — ${chapter.sentences.join('').length} ký tự (mục tiêu ~${targetChars})`);
+    const beats = lined[index]!.sentences.filter(isBeatMark).length;
+    console.log(`${problems.length ? '✗' : '✓'} ${index + 1}. ${chapter.heading} — ${chapter.sentences.join('').length} ký tự (mục tiêu ~${targetChars}), ${beats} （間）`);
+    if (index === 0) console.log(`    30 giây đầu: ${hookSentences(chapter.sentences).join(' / ')}`);
+    if (!beats && chapter.sentences.length >= 8) warnings.push(`chương ${index + 1}: chưa có （間） nào; đặt 1–3 chỗ lặng sau câu chuyển biến hoặc câu chốt`);
     for (const problem of problems) {
       console.log(`    - ${problem}`);
       blocking.push(`chương ${index + 1}: ${problem.slice(0, 80)}`);
@@ -415,7 +420,7 @@ async function readings(args: string[], flags: Record<string, string[]>) {
   const speaker = Number(flags.speaker?.[0] ?? resolveVoicevoxDefaultSpeaker());
   const dictionary = readNarrationReadings();
   const terms = new Map<string, { kind: string; count: number; sentence: string }>();
-  for (const sentence of chapters.flatMap(c => c.sentences)) {
+  for (const sentence of chapters.flatMap(c => c.sentences).filter(s => !isBeatMark(s))) {
     for (const term of findRiskyTerms(sentence, dictionary)) {
       const seen = terms.get(term.text);
       if (seen) seen.count += 1;

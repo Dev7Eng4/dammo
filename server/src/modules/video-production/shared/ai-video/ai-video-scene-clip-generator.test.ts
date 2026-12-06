@@ -7,7 +7,6 @@ import {
   buildSceneMotionPrompt,
   resolveSceneCameraMotion,
   scenesMissingClip,
-  selectInterleavedScenes,
   selectScenesForVideo,
 } from './ai-video-scene-clip-generator.js';
 import { sceneClipRelativePath } from './ai-video-scene-files.js';
@@ -38,54 +37,9 @@ describe('selectScenesForVideo', () => {
     assert.deepEqual(selectScenesForVideo(scenes, 'intro', 30), [0, 1]);
   });
 
-  test('interleaved mode keeps the intro clips and skips scenes without an image', () => {
-    assert.deepEqual(selectScenesForVideo(scenes, 'interleaved', 30), [0, 1]);
-  });
-});
-
-describe('selectInterleavedScenes', () => {
-  type S = { i: number; start: number; dur: number };
-  const build = (durations: number[]): S[] => {
-    let start = 0;
-    return durations.map((dur, i) => {
-      const s = { i, start, dur };
-      start += dur;
-      return s;
-    });
-  };
-  const pick = (list: S[]) =>
-    selectInterleavedScenes(list, s => s.start, s => s.dur, 30, 90, 150).map(s => s.i);
-
-  test('intro clips, then the next clip starts 90-150s after the previous one', () => {
-    // 10s scenes: intro = 0,1,2 (start 0-20s). Next window from 20s: 110-170s -> scene 11 (earliest tie).
-    // Then 200-260s -> scene 20.
-    const list = build(Array.from({ length: 25 }, () => 10));
-    assert.deepEqual(pick(list), [0, 1, 2, 11, 20]);
-  });
-
-  test('best clip fit wins inside the window', () => {
-    const list: S[] = [
-      { i: 0, start: 0, dur: 40 },
-      { i: 1, start: 95, dur: 15 },
-      { i: 2, start: 120, dur: 8 },
-      { i: 3, start: 140, dur: 4 },
-      { i: 4, start: 160, dur: 8 },
-    ];
-    // Window 90-150s: scenes 1-3; 8s fits best. Scene 4 (160s) is outside it.
-    assert.deepEqual(pick(list), [0, 2]);
-  });
-
-  test('when no scene starts in the window, the first one after it is taken', () => {
-    const list: S[] = [
-      { i: 0, start: 0, dur: 40 },
-      { i: 1, start: 40, dur: 200 },
-      { i: 2, start: 240, dur: 10 },
-    ];
-    assert.deepEqual(pick(list), [0, 2]);
-  });
-
-  test('a tail shorter than the minimum gap gets no clip', () => {
-    assert.deepEqual(pick(build([40, 10, 10, 10])), [0]);
+  test('interleaved mode follows the clip schedule and skips scenes without an image', () => {
+    // 20 s scenes in the first minute: each is its own clip (they hold past 10 s).
+    assert.deepEqual(selectScenesForVideo(scenes, 'interleaved'), [0, 1, 2]);
   });
 });
 

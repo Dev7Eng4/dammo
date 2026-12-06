@@ -191,7 +191,6 @@ export function YoutubeChannelVideosTable({
       selectedIds={selectedIds}
       onToggleRow={onToggleRow}
       onToggleAll={onToggleAll}
-      onRowClick={onToggleRow ? video => onToggleRow(video.id) : undefined}
     />
   )
 }

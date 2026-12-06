@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  clearChromeProfileMuseRest,
+  deleteChromeProfile,
   fetchChromeProfiles,
   openChromeProfile,
   updateChromeProfileLlms,
@@ -9,10 +11,11 @@ import { PageHeader, PageShell } from '../components/layout';
 import { AddChromeProfileModal } from '../components/chrome-profiles/AddChromeProfileModal';
 import { ChromeProfilesTable } from '../components/chrome-profiles/ChromeProfilesTable';
 import { ChromeProfilesToolbar } from '../components/chrome-profiles/ChromeProfilesToolbar';
+import { DeleteChromeProfileConfirmModal } from '../components/chrome-profiles/DeleteChromeProfileConfirmModal';
 import { EditChromeProfileModal } from '../components/chrome-profiles/EditChromeProfileModal';
 import { useToast } from '../components/ui';
 import { useAbortableEffect } from '../hooks';
-import type { ChromeProfile, ChromeProfileLlmField } from '../types/chromeProfile';
+import type { ChromeProfile, ChromeProfileLlmField, MuseMediaKind } from '../types/chromeProfile';
 import { Globe } from 'lucide-react';
 
 export function ChromeProfilesPage() {
@@ -26,10 +29,39 @@ export function ChromeProfilesPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [opening, setOpening] = useState(false);
+  /** Ticked in the checkbox column. */
+  const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
+  /** Names shown in the confirm popup, fixed when it opens so they don't change while it closes. */
+  const [confirmNames, setConfirmNames] = useState<string[] | null>(null);
+  const [deleting, setDeleting] = useState(false);
   /** Latest LLM save request per profile, so stale responses don't overwrite newer picks. */
   const llmRequestSeq = useRef(new Map<string, number>());
 
   const selectedProfile = profiles.find((profile) => profile.id === selectedId) ?? null;
+  // Clicking a row ticks it, so Delete removes the ticked profiles.
+  const deleteTargets = profiles.filter((profile) => checkedIds.has(profile.id));
+
+  /** Row click (the table ticks / unticks it too): the row clicked last is the one Rename / Open use. */
+  function handleRowClick(id: string) {
+    // `checkedIds` is still the value before this click's toggle.
+    const unticking = checkedIds.has(id);
+    setSelectedId((current) => (unticking ? (current === id ? null : current) : id));
+  }
+
+  function toggleChecked(id: string) {
+    setCheckedIds((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllChecked() {
+    const clearing = checkedIds.size === profiles.length;
+    setCheckedIds(clearing ? new Set() : new Set(profiles.map((profile) => profile.id)));
+    if (clearing) setSelectedId(null);
+  }
 
   useAbortableEffect(
     async (signal) => {
@@ -42,6 +74,7 @@ export function ChromeProfilesPage() {
         setSelectedId((current) =>
           current && data.items.some((profile) => profile.id === current) ? current : null,
         );
+        setCheckedIds((current) => new Set(data.items.filter((profile) => current.has(profile.id)).map((p) => p.id)));
       } catch (err) {
         if (signal.aborted) return;
         setProfiles([]);
@@ -89,6 +122,45 @@ export function ChromeProfilesPage() {
     }
   }
 
+  async function handleClearMuseRest(id: string, media: MuseMediaKind) {
+    try {
+      const { item } = await clearChromeProfileMuseRest(id, media);
+      setProfiles((current) => current.map((profile) => (profile.id === id ? item : profile)));
+      toast.success(t('chrome.toast.museRestCleared'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('chrome.toast.museRestError'));
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (deleteTargets.length === 0 || deleting) return;
+    const targets = deleteTargets;
+    setDeleting(true);
+    const deletedIds = new Set<string>();
+    let firstError: string | undefined;
+    // One at a time: each delete may close a browser and remove a large folder.
+    for (const target of targets) {
+      try {
+        await deleteChromeProfile(target.id);
+        deletedIds.add(target.id);
+      } catch (err) {
+        firstError ??= `${target.name}: ${err instanceof Error ? err.message : t('chrome.toast.deleteError')}`;
+      }
+    }
+    setProfiles((current) => current.filter((profile) => !deletedIds.has(profile.id)));
+    setSelectedId((current) => (current && deletedIds.has(current) ? null : current));
+    setCheckedIds((current) => new Set([...current].filter((id) => !deletedIds.has(id))));
+    setDeleting(false);
+    setConfirmNames(null);
+
+    if (deletedIds.size === 1 && targets.length === 1) {
+      toast.success(t('chrome.toast.deleted', { name: targets[0]!.name }));
+    } else if (deletedIds.size > 0) {
+      toast.success(t('chrome.toast.deletedMany', { count: deletedIds.size }));
+    }
+    if (firstError) toast.error(firstError);
+  }
+
   async function handleOpenProfile() {
     if (!selectedId || opening) return;
 
@@ -120,6 +192,9 @@ export function ChromeProfilesPage() {
               opening={opening}
               canOpen={selectedId !== null}
               canEdit={selectedId !== null}
+              deleteCount={deleteTargets.length}
+              deleting={deleting}
+              onDeleteProfiles={() => setConfirmNames(deleteTargets.map((profile) => profile.name))}
               onAddProfile={() => setShowAddModal(true)}
               onEditProfile={() => setShowEditModal(true)}
               onOpenProfile={handleOpenProfile}
@@ -134,8 +209,12 @@ export function ChromeProfilesPage() {
               profiles={profiles}
               selectedId={selectedId}
               loading={loading}
-              onSelect={setSelectedId}
+              onSelect={handleRowClick}
               onLlmChange={handleLlmChange}
+              onClearMuseRest={(id, media) => void handleClearMuseRest(id, media)}
+              checkedIds={checkedIds}
+              onToggleChecked={toggleChecked}
+              onToggleAllChecked={toggleAllChecked}
             />
           </div>
         </div>
@@ -152,6 +231,14 @@ export function ChromeProfilesPage() {
         profile={selectedProfile}
         onClose={() => setShowEditModal(false)}
         onSuccess={handleEditSuccess}
+      />
+
+      <DeleteChromeProfileConfirmModal
+        open={confirmNames !== null}
+        names={confirmNames ?? []}
+        deleting={deleting}
+        onClose={() => setConfirmNames(null)}
+        onConfirm={() => void handleConfirmDelete()}
       />
     </PageShell>
   );

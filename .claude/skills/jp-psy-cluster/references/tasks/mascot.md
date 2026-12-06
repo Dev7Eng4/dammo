@@ -47,11 +47,30 @@ Format mascot thắng nhất ngách là **mascot "đầu tròn trắng"**. Nó x
 
 Silhouette phải nhận ra được khi tô đen toàn bộ.
 
-**Theo cụm** (chi tiết trong file cụm, mục "Dạng thắng"):
-- **K3, K9, phần chuyện đời của K1:** format thắng là 漫画 bán tả thực, không phải mascot. Mascot ở đây chỉ làm người dẫn chuyện hoặc bìa.
-- **K4, K8:** tông tối, lạnh. Mascot sáng có viền sáng ("trí thức" đeo kính, mặc vest) nổi trên nền navy hoặc tím.
-- **K7:** thắng bằng người thật là chuyên gia; dữ liệu về mascot còn ít.
-- **K11:** giữ nhân vật trang nghiêm cho video lời dạy. Riêng format 寝ながら thì được dùng nhân vật dịu, ngủ.
+**Bằng chứng mới (02/12/2026): người có mặt thật thắng mascot không mặt ở cảnh truyện.** Kênh 心理雑学ラボ đổi từ nhân vật đầu trứng sang anime retro vẽ người Nhật 50–65 tuổi; view trung vị từ khoảng 250 lên khoảng 9.500, mọi video trên 10k đều thuộc giai đoạn vẽ người. Vì vậy app giờ **chia vai mascot theo cụm** (bảng "Hình chính và vai mascot theo cụm" trong `common.md`, gốc ở `server/src/modules/brains/psy-clusters.ts`). Thiết kế mascot phải hợp **vai** của nó.
+
+## Vai mascot quyết định thiết kế
+
+Bước đầu tiên: tra vai của cụm, rồi thiết kế theo đúng mục dưới.
+
+### Vai `lead` (K2, K5, K6, K10, K11): mascot là nhân vật chính
+Mascot đóng vai người xem trong gần như mọi cảnh. Theo đủ "Luật thắng" ở trên.
+- Phải làm được việc đời thường một mình: rót trà, đi dạo, nằm ngủ, ngồi tàu.
+- K2, K10, K11: một trong 5 tư thế phải là nằm ngủ nghiêng (format 寝ながら).
+- K11: trang nghiêm, tỉ lệ người thật, không dễ thương.
+
+### Vai `host` (K1, K3, K4, K8, K9): mascot dẫn chuyện bên cạnh dàn người anime
+Cảnh truyện do app vẽ **người Nhật có mặt thật** (dàn nhân vật tham chiếu riêng mỗi video). Mascot chỉ xuất hiện khoảng 1 cảnh trong 4: mở video, đầu chương, giải thích nghiên cứu bằng một ẩn dụ đơn giản, kết video, và góc bìa. Thiết kế phải:
+1. **Đứng cạnh người anime mà không lạc tông:** cùng kiểu nét anime ấm (viền mảnh nâu đậm, tô cel mềm), không chibi 2 đầu, không đồ chơi. Thân khoảng 4–5 đầu để đứng cạnh người cao 6–7 đầu mà vẫn hợp.
+2. **Nhìn là biết "người dẫn", không lẫn với nhân vật truyện:** không phải người già bình thường (người xem sẽ tưởng là ông Sato trong truyện). Dùng hình thể không phải người hoặc nửa người (cú, mèo, hạt giống, ngọn đèn lồng có mặt, cuốn sổ biết nói…) kèm một món "nghề dẫn": kính, sổ tay, cây bút, cây chỉ nhỏ.
+3. **Tư thế của người dẫn** (thay 5 tư thế mặc định): `polite bow to greet the viewer`, `presenting with one open palm`, `pointing at a small blank board`, `holding an open notebook and thinking`, `waving goodbye`.
+4. **Biểu cảm**: đủ dịu (mỉm cười, gật gù) cho cảnh dẫn, và một biểu cảm mạnh cho bìa.
+5. K4: dáng "trí thức" (kính, áo vest hoặc khăn), nổi trên nền navy / tím. K8: điềm tĩnh, che chở, màu lạnh; không bao giờ giống "người khó chịu". K3: gọn gàng, đáng tin (gợi sổ tiết kiệm, không gợi giàu sang).
+
+`{BODY}` cho vai host: `a non-human or half-human presenter character about 4 to 5 heads tall in warm Japanese anime line art (thin dark-brown outlines, soft cel shading) so it can stand next to anime people, expressive simple face, hands that can hold a notebook and point`.
+
+### Vai `rare` (K7): gần như không dùng mascot
+Video K7 dẫn bằng người và đồ vật. Nói với người dùng là **kênh K7 có thể không cần mascot**. Nếu họ vẫn muốn (cho avatar, bìa), làm như vai host nhưng đơn giản hơn: chỉ cần cảnh chào ở đầu và cảnh kết.
 
 ## Thiết kế 3 nhân vật
 Đọc phần "Mascot" trong file cụm, rồi thiết kế 3 nhân vật:
@@ -66,7 +85,7 @@ Silhouette phải nhận ra được khi tô đen toàn bộ.
 **Tự chấm trước khi trả lời.** Mỗi thiết kế phải qua đủ 6 câu; câu nào "không" thì sửa:
 1. Nhìn bóng đen có nhận ra không, và có khác quả cầu trắng má hồng không?
 2. Mặt có đủ giản để biểu cảm đọc được ở 160 px không?
-3. Có rót trà, lái xe, nằm ngủ được với tỉ lệ thân này không?
+3. Vai lead: có rót trà, lái xe, nằm ngủ được với tỉ lệ thân này không? Vai host: đứng cạnh một người anime 65 tuổi có hợp nét không, và có ai nhầm nó là nhân vật trong truyện không?
 4. Có đổi áo để thành vợ hoặc chồng, cháu mà vẫn nhận ra không?
 5. Màu có nổi trên nền bìa của cụm không?
 6. Nét vẽ có hợp với cảnh màu nước hoặc cảnh của cụm không?
@@ -76,9 +95,10 @@ Silhouette phải nhận ra được khi tô đen toàn bộ.
 - `{SUBJECT}`: `ONE character`. Cặp đôi thì dùng `ONE elderly couple (husband and wife always together)`.
 - `{EXPRESSIONS}` / `{POSES}` / `{STYLE}`: lấy từ phần Mascot của file cụm. Nếu cụm hợp format 寝ながら, đảm bảo trong 5 tư thế có `lying asleep on the side, eyes closed, peaceful`. Đảm bảo trong 6 biểu cảm có ít nhất một biểu cảm mạnh cho bìa (`big open-mouth laugh`, `wide-eyed surprise with a sweat drop`…).
 - `{BODY}`:
-  - Mặc định: `a simple distinctive head on a slim adult body about 3.5 to 4 heads tall, simple hands with soft fingers that can hold a teacup, minimal facial features (small eyes, tiny mouth, faint blush) that read clearly at thumbnail size`.
+  - Vai lead (mặc định): `a simple distinctive head on a slim adult body about 3.5 to 4 heads tall, simple hands with soft fingers that can hold a teacup, minimal facial features (small eyes, tiny mouth, faint blush) that read clearly at thumbnail size`.
+  - Vai host (K1, K3, K4, K8, K9): câu `{BODY}` ở mục "Vai `host`" phía trên.
   - K11 (video lời dạy): `realistic adult proportions, dignified and respectful, never chibi or cartoonish`.
-  - K3 / K9 khi người dùng muốn nhân vật kiểu 漫画: `semi-realistic Japanese anime proportions about 6 heads tall, gentle wrinkles, warm and dignified, manga-ready`.
+- Vai host: `{POSES}` là 5 tư thế người dẫn ở mục "Vai `host`", không lấy tư thế trong file cụm.
 
 ```
 Character reference sheet (model sheet) of {SUBJECT} for a YouTube mascot, on a PURE WHITE background. This is NOT a scene and NOT an illustration of a story. Layout like a sticker sheet: top-left, 4 full-body turnaround views in a row (front, three-quarter, side, back), standing neutral; top-right, a 3x2 grid of 6 head-only expression close-ups: {EXPRESSIONS}; bottom row, 5 full-body poses: {POSES}. Character: {CONCEPT} {DESIGN} Style: {STYLE} Clean character-sheet look, {BODY}. Same proportions, colors and outfit in every drawing. Only a soft gray oval shadow under the feet. No floor, no room, no furniture, no trees, no sky, no scenery, no props except the signature item, no text, no labels, no numbers, no logo, no watermark, no other characters.
@@ -89,7 +109,9 @@ Character reference sheet (model sheet) of {SUBJECT} for a YouTube mascot, on a 
 - Không viết "white round head" hay "rosy cheeks on a white face": đó là kiểu đã bão hoà.
 
 ## Định dạng trả lời
-Tiêu đề `{K} mascot — {tên cụm}`, rồi một dòng: format nhân vật nào đang thắng ở cụm này (lấy từ "Dạng thắng" trong file cụm hoặc từ bộ não `images`).
+Tiêu đề `{K} mascot — {tên cụm}`, rồi hai dòng:
+- Format nhân vật nào đang thắng ở cụm này (lấy từ "Dạng thắng" trong file cụm hoặc từ bộ não `images`).
+- **Vai mascot của cụm** (lead / host / rare) và điều đó nghĩa là gì trong video: app vẽ cảnh quanh mascot, hay vẽ người và mascot chỉ dẫn chuyện.
 
 Sau đó, với mỗi nhân vật:
 

@@ -29,6 +29,7 @@ import { OUTPUT_VIDEO_BASENAME } from '../render-core/output-artifacts.constants
 import { runFfmpegFilterComplex } from '../../../../infrastructure/ffmpeg/ffmpeg-runner.js';
 import {
   appendChannelAvatarOverlayFilters,
+  prebakedChannelAvatarInputArgs,
   ensurePrebakedChannelAvatar,
 } from '../render-core/channel-avatar-overlay.js';
 import {
@@ -282,7 +283,7 @@ export async function assembleReupAiSlideshowVideo(
   }
 
   if (preparedAvatarPath) {
-    extraInputs.push('-f', 'image2', '-loop', '1', '-framerate', String(FPS), '-i', preparedAvatarPath);
+    extraInputs.push(...prebakedChannelAvatarInputArgs(preparedAvatarPath));
     avatarInputLabel = `${nextInputIndex}:v`;
     nextInputIndex += 1;
   }

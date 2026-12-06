@@ -27,6 +27,21 @@ export function createChromeProfilesRoutes() {
     return c.json({ item });
   });
 
+  /** End a Muse rest early: `?media=image|video`, or both when omitted. */
+  app.delete('/:id/muse-rest', (c) => {
+    const media = c.req.query('media');
+    const item = chromeProfilesService.clearMuseRest(
+      c.req.param('id'),
+      media === 'image' || media === 'video' ? media : undefined,
+    );
+    return c.json({ item });
+  });
+
+  app.delete('/:id', async (c) => {
+    const item = await chromeProfilesService.delete(c.req.param('id'));
+    return c.json({ item });
+  });
+
   app.post('/:id/open', async (c) => {
     const item = await chromeProfilesService.open(c.req.param('id'));
     return c.json({ item });

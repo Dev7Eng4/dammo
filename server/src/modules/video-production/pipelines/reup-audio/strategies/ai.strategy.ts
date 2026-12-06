@@ -30,6 +30,7 @@ export const aiStrategy: VideoTypeStrategy = {
       : await runSceneAssetsStep(ctx, {
           label: 'AI',
           ...(videoMode === 'full' ? { maxSceneSec: AI_VIDEO_CLIP_SEC } : {}),
+          ...(videoMode === 'interleaved' ? { clipSchedule: true } : {}),
         });
 
     const scenes =

@@ -17,6 +17,7 @@ import {
   generateAiSceneSlideImages,
 } from '../video-production/shared/ai-video/index.js';
 import { isKenBurnsEnabled } from '../video-production/shared/slideshow/slideshow.constants.js';
+import { resolveSceneVideoMode } from '../video-production/pipelines/reup-audio/steps/scene-video-clips.step.js';
 import { resolveChannelAvatarForVideoAssembly } from '../youtube-channels/resolve-channel-avatar.js';
 import { youtubeChannelsRepository } from '../youtube-channels/youtube-channels.repository.js';
 import { resolveFixedAudioSpeed } from '../youtube-channels/youtube-channels.types.js';
@@ -582,6 +583,7 @@ const tools = [
         detectedNiche: destination.niche,
         nicheId: destination.niche,
         densityMaxSceneSec: destination.aiSceneDensityMaxSec,
+        ...(resolveSceneVideoMode(destination.reupAudioVideoType) === 'interleaved' ? { clipSchedule: true } : {}),
         useReferenceImage,
         sceneImageFlow,
         onLog,

@@ -49,6 +49,7 @@ import { resolveSiSubscribeClip } from './si-subscribe-video.js';
 import {
   appendChannelAvatarOverlayFilters,
   ensurePrebakedChannelAvatar,
+  prebakedChannelAvatarInputArgs,
 } from '../render-core/channel-avatar-overlay.js';
 import {
   assignSiOverlayLayout,
@@ -375,16 +376,7 @@ export async function assembleReupSiVideo(input: AssembleReupSiVideoInput): Prom
       let channelAvatarIndex: number | null = null;
       if (preparedAvatarPath) {
         channelAvatarIndex = inputIdx++;
-        mergeArgs.push(
-          '-f',
-          'image2',
-          '-loop',
-          '1',
-          '-framerate',
-          String(FPS),
-          '-i',
-          preparedAvatarPath,
-        );
+        mergeArgs.push(...prebakedChannelAvatarInputArgs(preparedAvatarPath));
       }
 
       // TODO: re-enable SI noise

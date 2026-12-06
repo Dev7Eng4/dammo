@@ -245,9 +245,12 @@ async function countResponseBlocks(page: Page, config: LlmProviderConfig): Promi
 
 async function readLatestResponseIfAny(page: Page, config: LlmProviderConfig): Promise<void> {
   const blocks = page.locator(config.selectors.responseBlocks);
-  const count = await blocks.count();
-  if (count === 0) return;
-  await humanReadLatestResponse(page, blocks.nth(count - 1), config.selectors.conversationScrollContainer);
+  if ((await blocks.count()) === 0) return;
+  // `last()`, not `nth(count - 1)`: long Claude chats unload older replies between the count and the
+  // scroll, and nth(5) of 5 waits out Playwright's 30 s timeout. The read only looks human, so it may fail.
+  await humanReadLatestResponse(page, blocks.last(), config.selectors.conversationScrollContainer).catch(error => {
+    console.warn(`[llm-browser] skipped reading the latest reply: ${(error as Error).message.split('\n')[0]}`);
+  });
 }
 
 /** Attribute put on every reply already on the page before a prompt is sent (see `markSeenReplies`). */
@@ -270,7 +273,7 @@ async function findNewReply(page: Page, config: LlmProviderConfig, baselineBlock
   const count = await blocks.count();
   if (config.markSeenReplies) {
     if (count === 0) return null;
-    const last = blocks.nth(count - 1);
+    const last = blocks.last();
     const seen = await last.getAttribute(SEEN_REPLY_ATTR).catch(() => '1');
     return seen === null ? last : null;
   }
@@ -405,7 +408,7 @@ async function extractResponse(
     if (count === 0) {
       return { content: '', codeBlocks: [] };
     }
-    target = blocks.nth(count - 1);
+    target = blocks.last();
   }
 
   const content = await readBlockText(

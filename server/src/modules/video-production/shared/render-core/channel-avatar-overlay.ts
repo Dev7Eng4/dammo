@@ -91,8 +91,19 @@ export async function ensurePrebakedChannelAvatar(
 }
 
 /**
+ * ffmpeg input args for a prebaked avatar: the PNG is read once as a single frame. Looping it as an
+ * image2 stream (`-loop 1 -framerate 30`) decodes the PNG again for every output frame and made
+ * the final compose of a long video ~25% slower for a picture that never changes.
+ */
+export function prebakedChannelAvatarInputArgs(avatarPath: string): string[] {
+  return ['-i', avatarPath];
+}
+
+/**
  * Overlay top-right with fixed margins.
- * When `prebaked`, input is already a CHANNEL_AVATAR_SIZE_PX PNG with alpha.
+ * When `prebaked`, input is the single frame from {@link prebakedChannelAvatarInputArgs}: a
+ * CHANNEL_AVATAR_SIZE_PX PNG with alpha. Its one frame is held for the whole video
+ * (`eof_action=repeat`), and it is blended in YUV, so the full frame is never converted to RGBA.
  */
 export function appendChannelAvatarOverlayFilters(
   filterParts: string[],
@@ -102,10 +113,13 @@ export function appendChannelAvatarOverlayFilters(
   options?: { prebaked?: boolean },
 ): void {
   if (options?.prebaked) {
-    filterParts.push(`[${avatarInputLabel}]format=rgba[${AVATAR_SCALED_LABEL}]`);
-  } else {
-    filterParts.push(`[${avatarInputLabel}]${buildCircleMaskFilter()}[${AVATAR_SCALED_LABEL}]`);
+    filterParts.push(`[${avatarInputLabel}]format=yuva420p[${AVATAR_SCALED_LABEL}]`);
+    filterParts.push(
+      `[${baseVideoLabel}][${AVATAR_SCALED_LABEL}]overlay=W-w-${CHANNEL_AVATAR_MARGIN_RIGHT_PX}:${CHANNEL_AVATAR_MARGIN_TOP_PX}:eof_action=repeat:format=yuv420[${outputLabel}]`,
+    );
+    return;
   }
+  filterParts.push(`[${avatarInputLabel}]${buildCircleMaskFilter()}[${AVATAR_SCALED_LABEL}]`);
   filterParts.push(
     `[${baseVideoLabel}][${AVATAR_SCALED_LABEL}]overlay=W-w-${CHANNEL_AVATAR_MARGIN_RIGHT_PX}:${CHANNEL_AVATAR_MARGIN_TOP_PX}:shortest=1:format=auto[${outputLabel}]`,
   );

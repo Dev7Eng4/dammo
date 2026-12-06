@@ -19,6 +19,14 @@ export interface AppSettings {
   aiScenePromptConcurrency: number;
   /** Meta AI image generation: windows per Chrome profile (1–5), i.e. prompts one account runs at once. */
   metaTabsPerProfile: number;
+  /** Muse scene images: Chrome profiles working at once (1–20); the other ticked profiles stand in. */
+  museImageProfiles: number;
+  /** Muse scene images: windows per profile (1–5). */
+  museImageTabsPerProfile: number;
+  /** Muse clips: Chrome profiles working at once (1–20); the other ticked profiles stand in. */
+  museVideoProfiles: number;
+  /** Muse clips: windows per profile (1–5). */
+  museVideoTabsPerProfile: number;
   /** Default seeding period for a new email account, in days. */
   seedingEmailDays: number;
   /** Default seeding period for a new YouTube channel, in days. */
@@ -38,6 +46,6 @@ export type UpdateAppSettingsPayload = Partial<
   }
 >;
 
-export type SettingsTab = 'ai-tools' | 'voice' | 'video-ai' | 'chrome' | 'video' | 'task-queue' | 'seeding';
+export type SettingsTab = 'ai-tools' | 'voice' | 'video-ai' | 'chrome' | 'muse' | 'video' | 'task-queue' | 'seeding';
 
-export const SETTINGS_TABS: readonly SettingsTab[] = ['ai-tools', 'voice', 'video-ai', 'chrome', 'video', 'task-queue', 'seeding'];
+export const SETTINGS_TABS: readonly SettingsTab[] = ['ai-tools', 'voice', 'video-ai', 'chrome', 'muse', 'video', 'task-queue', 'seeding'];

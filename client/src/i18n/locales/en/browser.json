@@ -9,6 +9,8 @@
       "editName": "Rename",
       "open": "Open",
       "opening": "Opening…",
+      "delete": "Delete",
+      "deleteCount": "Delete ({{count}})",
       "add": "Add profile"
     },
     "table": {
@@ -16,11 +18,18 @@
         "name": "NAME",
         "llmContent": "LLM CONTENT",
         "llmImage": "LLM IMAGE",
-        "llmVideo": "LLM VIDEO",
-        "profileId": "PROFILE ID"
+        "llmVideo": "LLM VIDEO"
       },
       "llmNone": "— None —",
-      "empty": "No Chrome profiles yet. Add a profile to get started."
+      "empty": "No Chrome profiles yet. Add a profile to get started.",
+      "museRest": "Muse resting until {{time}}",
+      "museRestKind": {
+        "daily": "daily cap",
+        "rate": "sending too fast",
+        "tokens": "out of tokens"
+      },
+      "museRestTitle": "Muse reported a limit ({{kind}}), so the app skips this profile for Muse until {{time}}.",
+      "museRestClear": "End rest"
     },
     "add": {
       "title": "Add Chrome profile",
@@ -37,13 +46,24 @@
       "save": "Save changes",
       "error": "Could not update profile name"
     },
+    "delete": {
+      "title": "Delete Chrome profile",
+      "body": "Delete profile <name>{{name}}</name>?",
+      "bodyMany": "Delete these {{count}} profiles?",
+      "warning": "The profile's Chrome data folder (logins, cookies) is deleted too and cannot be restored."
+    },
     "toast": {
+      "deleted": "Deleted Chrome profile \"{{name}}\"",
+      "deleteError": "Could not delete profile",
+      "deletedMany": "Deleted {{count}} Chrome profiles",
       "created": "Chrome profile created successfully",
       "renamed": "Chrome profile name updated",
       "llmError": "Could not update profile LLMs",
       "opened": "Opened Chrome profile \"{{name}}\"",
       "openError": "Could not open profile",
-      "loadError": "Could not load profiles"
+      "loadError": "Could not load profiles",
+      "museRestCleared": "Profile can use Muse again",
+      "museRestError": "Could not end the Muse rest"
     }
   },
   "gpm": {

@@ -64,7 +64,14 @@ const outlineSchema = z.object({
   targetMinutes: z.coerce.number().int().optional(),
   lengthReason: z.string().default(''),
   chapters: z
-    .array(z.object({ heading: z.string().min(1), keyPoints: z.array(z.string()).default([]) }))
+    .array(
+      z.object({
+        heading: z.string().min(1),
+        keyPoints: z.array(z.string()).default([]),
+        /** Picture beats of the chapter (setting, who, mood, where it slows down), read when the scenes are split. */
+        visual: z.string().default(''),
+      }),
+    )
     .min(1),
 });
 

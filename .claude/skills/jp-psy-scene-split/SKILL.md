@@ -37,6 +37,8 @@ npm run -s scene -- restore <video>                   # trả lại bộ cảnh 
 `info <video>` in thời lượng, số câu, luồng hình của kênh, số liệu cảnh hiện tại, số cảnh ước lượng. Rồi đọc **hết** hai file nó ghi:
 - `rules.md`: bộ luật hình mà app dùng cho kênh này (nhân vật, phong cách, từ cấm, biểu cảm, tư thế, ví dụ), cùng các khối cố định viết bằng placeholder (`{{MASCOT}}`, `{{STYLE}}`, `{{CHARACTER BLOCK}}`…). Làm theo luật này cho phần **hình**. Phần thời lượng cảnh và định dạng JSON trong đó không áp dụng.
 - `cues.txt`: từng câu đánh số `#n giờ (độ dài) lời`. Câu kết thúc bằng `●` là hết câu, `○` là hết vế (dấu 、). `=== CHƯƠNG ===` là đầu chương (lấy từ `script.txt`).
+  Dấu `⏸1.9s` sau một câu là khoảng lặng dài sau câu đó: chỗ kịch bản đặt `（間）` hoặc chỗ chuyển chương. Đó là điểm cắt cảnh tự nhiên, hoặc chỗ đặt cảnh `hold` (giữ hình qua khoảng lặng thay vì đổi hình giữa lúc lặng).
+- `beats.md` (chỉ có khi video là remake có dàn ý): phân cảnh hình từng chương mà dàn ý đã lên (bối cảnh, ai, cảm xúc, khoảnh khắc `(hold)`), cùng hook và nhân vật xuyên suốt. Dùng làm khung: cảnh của mỗi chương đi theo các nhịp này, khoảnh khắc `(hold)` thành cảnh `"hold": true`; chi tiết từng câu vẫn theo lời đọc trong `cues.txt`.
 
 Ghi chú nhanh cho mình: nhân vật xuyên suốt (tên, tuổi, ai là mascot), các mục của danh sách (nếu title có số), chỗ nào là chuyện kể, chỗ nào là nghiên cứu, chỗ nào là lời khuyên.
 
@@ -63,8 +65,19 @@ Luật cắt:
 - Không có cảnh dưới 2 giây (CLI báo lỗi). Câu đơn quá dài thì để nguyên (CLI chỉ nhắc).
 
 ### 3. Viết prompt
+Đọc trước mục **"Kế hoạch hình của cụm"** đầu `rules.md`: hình chính của cảnh là người hay mascot, và mascot vai gì. Bảng gốc ở cuối `npm run -s trends -- clusters`.
+
 Mỗi prompt viết **tiếng Anh**, theo công thức trong `rules.md`, dùng placeholder cho phần cố định:
-- Kênh mascot: cảnh có mascot **bắt đầu** bằng `{{MASCOT}}`, mỗi cảnh ảnh **kết thúc** bằng `{{STYLE}}`. Ít nhất 70% cảnh có mascot. Người khác tả bằng cụm riêng, giữ nguyên cụm đó mỗi lần họ xuất hiện (ví dụ "a different elderly woman with a short silver bob, round glasses and a lavender cardigan").
+- **Mascot vai lead** (luồng `mascot`, cụm K2, K5, K6, K10, K11):
+  - Cảnh có mascot **bắt đầu** bằng `{{MASCOT}}`; mỗi cảnh ảnh **kết thúc** bằng `{{STYLE}}`.
+  - Ít nhất 70% cảnh có mascot.
+  - Người khác tả bằng cụm riêng, giữ nguyên cụm đó mỗi lần họ xuất hiện (ví dụ "a different elderly woman with a short silver bob, round glasses and a lavender cardigan").
+- **Mascot vai host / rare** (luồng `reference`, bộ "mascot-host" hoặc "mascot-rare", cụm K1, K3, K4, K7, K8, K9):
+  - Cảnh truyện vẽ **người** trong dàn tham chiếu.
+  - Mascot là nhân vật `mascot` trong danh sách. Chỉ đưa `"mascot"` vào `references` ở cảnh mở video, đầu chương, cảnh giải thích nghiên cứu bằng ẩn dụ và cảnh kết, và viết `{{MASCOT}}` trong prompt cảnh đó.
+  - Host tối đa 35% cảnh, rare tối đa 15%: CLI báo LỖI khi vượt.
+  - Mascot **không bao giờ** đóng vai người có tên trong truyện, và không đứng chung cảnh như một người trong truyện.
+  - Video tạo trước khi có kế hoạch này chưa có dàn người trong `character-references.json`: CLI dừng và nhắc tạo nhân vật bằng app trước.
 - Kênh có khối cố định (`{{CHARACTER BLOCK}}`, `{{STYLE BLOCK}}`): đặt đúng chỗ luật yêu cầu.
 - Kênh ảnh tham chiếu: mỗi cảnh ảnh có `"references"` là id nhân vật trong `rules.md`.
 
@@ -76,7 +89,14 @@ Bài học từ Rub1EvMdvwM: ảnh đẹp từng tấm mà xem liền vẫn rờ
 - **Địa điểm cố định.** Mỗi nơi lặp lại (nhà cũ, phòng riêng, phòng ăn, sảnh…) có một câu mô tả dùng nguyên văn ở mọi cảnh tại đó. Không đưa "cozy everyday Japanese setting" vào đuôi phong cách khi truyện có nơi kiểu Tây: nó biến khách sạn thành phòng tatami.
 - **Chia theo trường đoạn, ít ẩn dụ.** Trong một trường đoạn giữ nơi, giờ, trang phục; chỉ đổi góc máy. Ẩn dụ tối đa ~4, ở bước ngoặt. Cảm xúc ("nhớ tiếng cười") không viết như vật thể, Muse sẽ vẽ thật ra.
 - Cảnh không có ai: ghi "no people", nếu không Muse tự thêm người.
-- Video dùng clip mở đầu / xen kẽ (`AI_INTRO_VIDEO_SEC`): cảnh trong đoạn mở đầu dài 5–10 giây cho vừa một clip (Muse trả clip 10s), kiểm bằng `check <video> --clip-intro=<giây>` và `apply … --clip-intro=<giây>`. Sau đoạn mở đầu, mỗi cửa sổ 1:30–2:30 nên có một cảnh hành động ~8s (app chọn cảnh gần 8s nhất).
+- Kênh kiểu "1 phút đầu toàn clip, rồi thưa dần" (`ai_interleaved_video`): CLI tự nhận ra và kiểm theo lịch clip của app (`ai-video-clip-schedule.ts`), không cần cờ.
+  - 0–1 phút: mỗi cảnh là một clip, dài **8–10 giây**; một khoảnh khắc có cử động rõ, cắt ở cuối câu. Cảnh ngắn hơn 8 giây thì app gộp với cảnh sau (ảnh cảnh sau không hiện), nên viết đủ 8–10 giây ngay từ đầu.
+  - 1–3 phút: ảnh 3–8 giây. Khoảng 1 clip mỗi 20–30 giây, ở khoảnh khắc có cảm xúc hay cử động (cười, khóc, nhận ra, thở dài, hơi nước, gió).
+  - 3 phút – giữa video: ảnh 4–12 giây, 1 clip mỗi 45–90 giây, ở đầu chương, đầu mục và cao trào.
+  - Nửa sau: ảnh 5–15 giây, clip chỉ ở cảnh mở chương hay mục mới.
+  - **Tự chọn cảnh clip** theo nhịp trên: thêm `"clip": true` và `"motion"` (chuyển động tiếng Anh, viết như skill jp-psy-motion bước 3) vào cảnh đó. App lấy cảnh có dấu trước, chỉ tự đoán ở khung giờ không có cảnh nào được đánh dấu. Ở 1 phút đầu mọi cảnh đều là clip, nên cảnh nào cũng cần `"motion"`.
+  - Cảnh clip được dài 8–10 giây kể cả ở đoạn giới hạn ảnh thấp hơn, và phải vẽ để chuyển động: một chủ thể chính, có khoảng trống quanh người, nhân vật không bị cắt ở mép; không chữ, biểu đồ, đông người, cận tay.
+- Kênh khác muốn clip mở đầu: cảnh trong đoạn mở đầu dài 5–10 giây, kiểm bằng `check <video> --clip-intro=<giây>` và `apply … --clip-intro=<giây>`.
 
 ### 4. Kế hoạch
 Ghi vào `data/scene-skill/<kênh>/<video>/plan.json`, hoặc chia `plan-01.json`, `plan-02.json`… theo chương khi video dài (CLI tự nối theo tên):
@@ -85,9 +105,11 @@ Ghi vào `data/scene-skill/<kênh>/<video>/plan.json`, hoặc chia `plan-01.json
   { "from": 1, "to": 2, "beat": "hook: mở sổ tay mới", "prompt": "{{MASCOT}}, gentle curved closed eyes, … medium shot, warm light, {{STYLE}}" },
   { "from": 3, "to": 3, "beat": "trang cuối có dòng nguệch ngoạc", "prompt": "Close-up of … {{STYLE}}" },
   { "from": 40, "to": 41, "title": "その1" },
-  { "from": 120, "to": 123, "hold": true, "beat": "lắng lại cuối chương", "prompt": "…" }
+  { "from": 120, "to": 123, "hold": true, "beat": "lắng lại cuối chương", "prompt": "…" },
+  { "from": 130, "to": 132, "clip": true, "beat": "nhận ra lá thư của con", "prompt": "…", "motion": "the old woman slowly lowers the letter and smiles through tears, the curtain beside her sways gently" }
 ] }
 ```
+- `clip` / `motion`: chỉ cho kênh "1 phút đầu toàn clip, rồi thưa dần" (xem trên).
 - `from`/`to` là số câu trong `cues.txt`, liền nhau từ câu 1 tới câu cuối: không bỏ, không chồng. CLI tự đổi ra mốc giờ.
 - `beat`: ý của cảnh bằng tiếng Việt, để người dùng duyệt nhanh. App không dùng.
 - `title`: thẻ chữ do app tự vẽ, chỉ dùng khi luật kênh có thẻ chương.

@@ -16,19 +16,21 @@ import {
   MUSE_CONFIRM_QUESTION_PATTERN,
   MUSE_CONFIRM_REPLY,
   MUSE_IMAGE_ERROR_PATTERN,
+  MUSE_REGION_BLOCKED_PATTERN,
   MUSE_IMAGE_TIMEOUT_MS,
   MUSE_NEW_THREAD_URL,
   MUSE_SELECTORS as S,
   MUSE_SERVICE_DOWN_PATTERN,
   MUSE_VIDEO_TIMEOUT_MS,
 } from './muse.config.js';
+import { isMuseLimitText, museLimitError } from './muse-limits.js';
 import { saveMuseImage, saveMuseVideo } from './muse-media.js';
 
 type MuseMediaKind = 'image' | 'video';
 
 const PROVIDER = 'muse' as const;
 /** Max wait for the composer to appear after loading a thread. */
-const COMPOSER_TIMEOUT_MS = 45_000;
+const COMPOSER_TIMEOUT_MS = 75_000;
 /** Text typed before hydration is dropped; give the Send button this long to show before typing again. */
 const SEND_BUTTON_WAIT_MS = 6_000;
 const INSERT_ATTEMPTS = 4;
@@ -70,6 +72,12 @@ export function musePromptNotSentError(detail: string): AppError {
 }
 
 export function museMediaFailedError(kind: MuseMediaKind, detail: string): AppError {
+  // This account may never make this media (blocked in its country / region): no try on this profile helps.
+  if (MUSE_REGION_BLOCKED_PATTERN.test(detail)) {
+    return new AppError(`Muse ${kind} is not available for this account: ${detail}`, 403, 'MUSE_REGION_BLOCKED');
+  }
+  // A limit on this account (daily cap, sending too fast, tokens): the profile rests, the job goes elsewhere.
+  if (isMuseLimitText(detail)) return museLimitError(kind, detail);
   // Muse's own service is down (e.g. video 503): a new try right away will not help, so callers wait longer.
   if (MUSE_SERVICE_DOWN_PATTERN.test(detail)) {
     return new AppError(`Muse ${kind} service is unavailable: ${detail}`, 503, 'MUSE_SERVICE_UNAVAILABLE');
@@ -165,7 +173,7 @@ async function safeClick(page: Page, locator: Locator): Promise<void> {
 /** Load a new, empty side chat and wait for its composer. */
 async function openNewThread(page: Page): Promise<void> {
   museLog(page, 'open', `loading ${MUSE_NEW_THREAD_URL}`);
-  await page.goto(MUSE_NEW_THREAD_URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  await page.goto(MUSE_NEW_THREAD_URL, { waitUntil: 'domcontentloaded', timeout: 90_000 });
   if (/\/login|accounts|facebook\.com/i.test(page.url())) {
     throw new AppError('Muse is not logged in on this Chrome profile', 401, 'MUSE_NOT_LOGGED_IN');
   }
@@ -328,7 +336,13 @@ async function waitForGeneratedMedia(
       idleSince ??= Date.now();
       if (Date.now() - idleSince >= NO_IMAGE_GRACE_MS && (await count(page, S.assistantMessage)) > 0) {
         const answer = await lastAssistantText(page);
-        if (!confirmed && MUSE_CONFIRM_QUESTION_PATTERN.test(answer) && !MUSE_IMAGE_ERROR_PATTERN.test(answer)) {
+        if (
+          !confirmed &&
+          MUSE_CONFIRM_QUESTION_PATTERN.test(answer) &&
+          !MUSE_IMAGE_ERROR_PATTERN.test(answer) &&
+          !MUSE_REGION_BLOCKED_PATTERN.test(answer) &&
+          !isMuseLimitText(answer)
+        ) {
           confirmed = true;
           idleSince = undefined;
           museLog(page, kind, `Muse asked first - confirming: ${JSON.stringify(answer.slice(0, 160))}`);

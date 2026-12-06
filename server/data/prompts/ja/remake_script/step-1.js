@@ -36,6 +36,11 @@ Structure:
 - Each heading must match what its chapter says. Never name the thing a chapter warns against as if it were the method (for example, do not call the recommended way 一問一答).
 - Each chapter ends by pointing to the NEXT chapter in the list. Order the chapters so that every hand-over is true: if chapter 2 raises a question, chapter 3 answers it.
 - The hook opens with a concrete scene the viewer recognises, then promises what the video gives them.
+- The hook never opens with a greeting or by announcing the topic (今回は, この動画では, 〜についてお話しします, 〜という方も多いのではないでしょうか, 誰しも一度は, 〜と言われています): its first sentence is the scene itself or a line someone says in it.
+
+Pictures and pacing:
+- The video is narrated over illustrated scenes, so plan what is on screen too. For each chapter write "visual": in English, 2-4 picture beats separated by " / ", each naming the setting, who is in the frame and their emotion. Mark the one moment that should slow down (a turn in the story, a line that should land) with "(hold)".
+- Change the setting, time of day or framing from one chapter to the next, and give each chapter at least one close-up of an object or of hands.
 
 Length - you choose the runtime, between ${minMinutes} and ${maxMinutes} minutes (about 300 characters of narration per minute), from the material and not from the length of the reference video:
 - Count the distinct points that can each carry a chapter of their own (its own scene, conflict and takeaway). A chapter holds about 1.5-4.5 minutes, so the runtime is roughly chapters x 2-3 minutes (30 minutes needs at least 7 chapters; 12 minutes at most 8).
@@ -48,7 +53,7 @@ ${notes ? "Producer notes: " + notes : ""}
 Before you output, check the plan: no two takeaways or techniques overlap, the story runs from the first chapter to the last, every hand-over leads into the next chapter, and every heading matches its chapter. Fix the plan if any check fails.
 
 Output exactly one JSON code block and nothing else. Format:
-{"title": "...", "angle": "...", "hook": "...", "story": "...", "targetMinutes": 15, "lengthReason": "...", "chapters": [{"heading": "...", "keyPoints": ["...", "..."]}]}
+{"title": "...", "angle": "...", "hook": "...", "story": "...", "targetMinutes": 15, "lengthReason": "...", "chapters": [{"heading": "...", "keyPoints": ["...", "..."], "visual": "..."}]}
 - title: the video title.
 - angle: the new angle, in one sentence.
 - hook: what the first 30 seconds say: the scene, then what the viewer will get from the video.
@@ -56,6 +61,7 @@ Output exactly one JSON code block and nothing else. Format:
 - targetMinutes: an integer from ${minMinutes} to ${maxMinutes}.
 - lengthReason: in Vietnamese, why this length (how many distinct chapters, what the transcript covers and what you add).
 - chapters[].keyPoints: the takeaway first, then the scene or story, then the technique with its example phrase and/or the study with its details.
+- chapters[].visual: in English, the picture beats of the chapter, one of them marked "(hold)".
 
 Reference video transcript:
 ${transcript}`;

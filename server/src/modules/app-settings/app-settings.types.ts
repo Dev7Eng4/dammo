@@ -28,6 +28,17 @@ export interface AppSettings {
    * profile's Meta account, so this is how many prompts one account gets at the same time.
    */
   metaTabsPerProfile: number;
+  /**
+   * Muse scene images: how many Chrome profiles (Muse ticked in LLM Image) work at once (1–20); the other
+   * ticked profiles stand in for one that stops (not logged in, resting after a Muse limit).
+   */
+  museImageProfiles: number;
+  /** Muse scene images: windows per profile (1–5), i.e. images one Muse account makes at the same time. */
+  museImageTabsPerProfile: number;
+  /** Muse clips: how many Chrome profiles (Muse ticked in LLM Video) work at once (1–20); the rest stand in. */
+  museVideoProfiles: number;
+  /** Muse clips: windows per profile (1–5), i.e. clips one Muse account makes at the same time. */
+  museVideoTabsPerProfile: number;
   /** Default seeding period for a new email account, in days. */
   seedingEmailDays: number;
   /** Default seeding period for a new YouTube channel, in days. */

@@ -26,6 +26,7 @@ import { NARRATION_CHARS_PER_MIN } from '../video-agent/script-writer.js';
 import { clearSceneArtifacts, SCENES_FILE } from '../video-agent/scene-retime.js';
 import { parseSrt, srtTimestampToMs } from '../../infrastructure/subtitle/srt-utils.js';
 import { splitCaption } from '../video-agent/narration.js';
+import { isBeatMark } from '../script-remake/script-remake.quality.js';
 import { appSettingsService } from '../app-settings/app-settings.service.js';
 import { resolveAiRenderConfig } from '../video-production/shared/ai-video/ai-render-config.js';
 import { generateAiSceneSlideImages } from '../video-production/shared/ai-video/index.js';
@@ -36,7 +37,7 @@ import {
   buildSceneMotionPrompt,
   makeSceneClipFiles,
   scenesMissingClip,
-  selectScenesForVideo,
+  planSceneClipsOnScenes,
 } from '../video-production/shared/ai-video/ai-video-scene-clip-generator.js';
 import { isTitleScene } from '../video-production/shared/ai-video/ai-video-title-card.js';
 import { resolveSceneVideoMode } from '../video-production/pipelines/reup-audio/steps/scene-video-clips.step.js';
@@ -157,6 +158,8 @@ export interface ManualSceneItem {
   clipVersion: number;
   /** The exact Flow (Veo) prompt the app sends for this scene's clip, to copy and make it by hand. */
   motionPrompt: string;
+  /** The scene LLM marked this scene for a clip (clip schedule). */
+  clip?: boolean;
 }
 
 function sceneImageFile(workDir: string, index: number): string {
@@ -588,6 +591,7 @@ class ManualVideoService {
         hasClip: Boolean(clip?.isFile()),
         clipVersion: clip?.mtimeMs ? Math.round(clip.mtimeMs) : 0,
         motionPrompt: buildSceneMotionPrompt(scene.prompt ?? '', scene.motionPrompt),
+        ...(scene.clip ? { clip: true } : {}),
       };
     });
   }
@@ -605,7 +609,8 @@ class ManualVideoService {
     const toSec = (srt: string) => srtTimestampToMs(srt) / 1000;
     let cursor = 0;
     const chapters = run.script.chapters.map(chapter => {
-      const sentences = chapter.sentences.map(text => {
+      // （間） lines are silence with no caption, so they take no cue.
+      const sentences = chapter.sentences.filter(text => !isBeatMark(text)).map(text => {
         const count = splitCaption(text).length;
         const first = cues[cursor];
         const last = cues[cursor + count - 1];
@@ -728,7 +733,8 @@ class ManualVideoService {
 
   /**
    * Animates scene images into clips with the given provider (Flow, Muse or Meta AI; default from Settings). `intro` = scenes starting in the first
-   * AI_INTRO_VIDEO_SEC seconds, `full` = every scene, `scenes` = the given ones. Scenes that already
+   * AI_INTRO_VIDEO_SEC seconds, `full` = every scene, `interleaved` = the clip schedule
+   * (ai-video-clip-schedule.ts), `scenes` = the given ones. Scenes that already
    * have a clip keep it (remove it first to make a new one); scenes whose clip fails keep their image.
    */
   generateClips(
@@ -742,11 +748,13 @@ class ManualVideoService {
     this.assertCanStart(run, 'motion');
     return this.startJob(run, 'motion', 'scene_video_clips', async ctx => {
       const scenesPath = path.join(ctx.workDir, SCENES_FILE);
-      const scenes = await readManualScenes(scenesPath);
-      const wanted =
+      const saved = await readManualScenes(scenesPath);
+      const planned =
         mode === 'scenes'
-          ? indexes.filter(index => scenes[index]?.path?.trim() && !isTitleScene(scenes[index]!))
-          : selectScenesForVideo(scenes, mode);
+          ? { indexes: indexes.filter(index => saved[index]?.path?.trim() && !isTitleScene(saved[index]!)), scenes: saved }
+          : planSceneClipsOnScenes(ctx.workDir, saved, mode);
+      const scenes = planned.scenes;
+      const wanted = planned.indexes;
       const todo = scenesMissingClip(ctx.workDir, scenes, wanted);
       if (todo.length === 0) return wanted.length === 0 ? 'Không có cảnh nào để tạo video' : 'Các cảnh đã chọn đều có clip rồi';
 
@@ -768,7 +776,11 @@ class ManualVideoService {
       // Re-read: the scene list may have been re-timed to a new voice while the clips were made.
       const latest = await readManualScenes(scenesPath);
       for (const index of madeNow) {
-        if (latest[index]) latest[index].videoPath = sceneClipRelativePath(index);
+        const scene = latest[index];
+        if (!scene) continue;
+        scene.videoPath = sceneClipRelativePath(index);
+        // The clip was made to cover these scenes (schedule plan); keep its span with it.
+        if (!scene.clipSpan && (scenes[index]?.clipSpan ?? 1) > 1) scene.clipSpan = scenes[index]!.clipSpan;
       }
       await writeManualScenes(scenesPath, latest);
       const made = todo.filter(index => latest[index]?.videoPath).length;

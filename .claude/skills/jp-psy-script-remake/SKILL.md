@@ -47,7 +47,22 @@ description: Nhận link video YouTube, đọc hết nội dung video đó, nghi
 - có đủ chất liệu riêng cho ít nhất một nửa số chương;
 - `script -- list` và `productions` cho thấy mình chưa làm.
 
+**6b. Viết sao cho vẽ được theo kế hoạch hình của cụm.** Bảng "Hình chính và vai mascot theo cụm" ở cuối `npm run -s trends -- clusters` quyết định app sẽ vẽ gì cho kịch bản này. App remake bằng LLM cũng nhận đúng chỉ dẫn này.
+- **Cụm vẽ người, mascot dẫn chuyện (K1, K3, K4, K8, K9) và K7:**
+  - Nhân vật chính có tên cần 1–2 người có tên bên cạnh (vợ hoặc chồng, bạn, con, đồng nghiệp).
+  - Mỗi chương xảy ra ở một nơi vẽ được và có việc nhìn thấy được: nói chuyện bên bàn ăn, gọi điện, đi dạo, thăm nhà.
+  - Phần giải thích nghiên cứu do người dẫn nói thẳng với người xem, không đặt vào miệng nhân vật truyện. Người dẫn nói như kênh, không xưng là nhân vật trong truyện.
+- **Cụm mascot là nhân vật chính (K2, K5, K6, K10, K11):**
+  - Giữ dàn nhân vật nhỏ: một người có tên, với những khoảnh khắc một người làm được một mình (ở nhà, đi dạo, ban đêm, nơi yên tĩnh).
+  - Ưu tiên cảnh lặng một người hơn cảnh đông người.
+- Ghi vào `research.md` một dòng: cụm, vai mascot, và dàn nhân vật dự kiến.
+
 **7. Dàn ý, viết, soát, lưu** theo `script-writing.md`, `mode: "remake"`, `sources` gồm mọi video đã đọc, và `check` với **tất cả** nguồn đó.
+
+**Ba điều video remake hay hỏng nhất** (chi tiết ở `script-writing.md` mục 3–5):
+- **Hook nghe như AI.** Nguồn hay mở bằng 「今回は〜についてお話しします」「〜という方も多いのではないでしょうか」; đừng mang khuôn đó sang. Sau khi `check` ĐẠT, luôn viết lại 30 giây đầu: câu đầu là cảnh hoặc câu thoại, không rào đón.
+- **Nhịp đều như máy.** Xen câu ngắn ≤15 ký tự với câu giải thích; đặt `（間）` 1–3 chỗ mỗi chương ở lúc chuyện đổi hướng hoặc câu chốt, để giọng đọc lặng lại đúng chỗ thay vì nghỉ đều mọi câu.
+- **Hình không bám chuyện.** Dàn ý ghi phân cảnh hình (`visual`) cho từng chương, có một khoảnh khắc `(hold)`, đổi bối cảnh giữa các chương. Ghi vào `meta.json` → `chapters[].visual`; app chép sang dàn ý remake của video, `jp-psy-scene-split` đọc nó khi chia cảnh.
 
 ## Chế độ `remake auto`: viết trước cho kênh Remake (chạy hằng đêm)
 
@@ -66,7 +81,7 @@ Video nguồn có bản dùng được (`check.json` ĐẠT, khớp `script.txt`
    - Nguồn không nổi trội, chủ đề đứng: vẫn làm. Chủ đề đã nguội: đi nhánh đang lên gần nhất.
    - Cụm: theo `trendClusters` / `niche` của kênh và nội dung nguồn; ngoài cụm thì `off`.
    - Nguồn `real-vlog` / `persona`: vẫn làm, nhưng chỉ mượn chủ đề theo bước 1; ghi vào cột lý do của báo cáo.
-3. Lưu vào `dir` của queue (không phải `docs/scripts/`): `script.txt`, `research.md`, `meta.json` như `script-writing.md` mục 6, thêm các trường giống dàn ý remake của app: `"angle"` (góc mới, một câu tiếng Nhật), `"hook"` (30 giây đầu nói gì), `"story"` (nhân vật xuyên suốt và mạch từ chương đầu tới cuối, tiếng Nhật), `"lengthReason"` (vì sao độ dài này, tiếng Việt), cùng `"channelId"`, `"sourceVideoId"`, `"mode": "remake"`. App dùng `title`, `angle`, `hook` để làm metadata.
+3. Lưu vào `dir` của queue (không phải `docs/scripts/`): `script.txt`, `research.md`, `meta.json` như `script-writing.md` mục 6, thêm các trường giống dàn ý remake của app: `"angle"` (góc mới, một câu tiếng Nhật), `"hook"` (30 giây đầu nói gì), `"story"` (nhân vật xuyên suốt và mạch từ chương đầu tới cuối, tiếng Nhật), `"lengthReason"` (vì sao độ dài này, tiếng Việt), `"chapters": [{"heading","visual"}]` (phân cảnh hình theo thứ tự chương, tiếng Anh), cùng `"channelId"`, `"sourceVideoId"`, `"mode": "remake"`. App dùng `title`, `angle`, `hook` để làm metadata.
 4. `npm run -s script -- check <dir>/script.txt --source <videoId nguồn> [--source …] --save`. Phải **ĐẠT**; chưa đạt thì sửa và chạy lại, tối đa 3 vòng. Vẫn chưa đạt thì để nguyên (`check.json` ghi `passed: false`, app sẽ remake bằng LLM cho video đó) và sang video sau. Sửa `script.txt` sau khi kiểm thì phải kiểm lại, nếu không app sẽ không dùng.
 5. Kiểm cách đọc: `npm run -s script -- readings <dir>/script.txt` rồi xử lý theo `script-writing.md` mục 5 bước 4. Lệnh này chỉ hỏi VOICEVOX cách đọc, không đọc giọng. VOICEVOX chưa mở thì bỏ qua và ghi vào báo cáo. Sửa `script.txt` thì chạy lại `check --save`.
 6. Lưu nơ-ron `brief` vào bộ não `script` như `script-writing.md` mục 6.

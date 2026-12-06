@@ -17,6 +17,19 @@ export interface LlmByCapability {
   video: LlmVideo;
 }
 
+/** Media Muse makes; each rests on its own. */
+export type MuseMediaKind = 'image' | 'video';
+
+/** Muse refused on this profile because of a limit: it is not used for that media until `until`. */
+export interface MuseRest {
+  /** ISO time the profile may try again. */
+  until: string;
+  /** daily cap, sending too fast, or out of tokens. */
+  kind: 'daily' | 'rate' | 'tokens';
+  /** Muse's own words, shortened. */
+  reason?: string;
+}
+
 export interface ChromeProfile {
   id: string;
   name: string;
@@ -30,6 +43,8 @@ export interface ChromeProfile {
   llmImage?: LlmImage[];
   /** Video LLMs this profile is logged into. Absent = none. */
   llmVideo?: LlmVideo[];
+  /** Muse limits hit on this profile, per media. Absent = none. */
+  museRest?: Partial<Record<MuseMediaKind, MuseRest>>;
 }
 
 export interface ChromeProfilesStore {

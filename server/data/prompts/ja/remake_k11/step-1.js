@@ -33,7 +33,11 @@ Structure:
 - Order the chapters so the video flows: the heaviness and why we hold on first, then the teachings in an order where each one opens the next, then the closing.
 - Each heading must match what its chapter says.
 - Each chapter ends by leading softly into the NEXT chapter in the list, so every hand-over is true.
-- The hook opens with a quiet, concrete scene the viewer recognises (a sleepless night, a thought that will not go away), then promises what the video will give them.
+- The hook opens with a quiet, concrete scene the viewer recognises (a sleepless night, a thought that will not go away), then promises what the video will give them. Never open with a greeting or by announcing the topic (今回は, この動画では, 〜についてお話しします, 〜という方も多いのではないでしょうか, 誰しも一度は, 〜と言われています): the first sentence is the scene itself.
+
+Pictures and pacing:
+- The video is narrated over illustrated scenes, so plan what is on screen too. For each chapter write "visual": in English, 2-4 picture beats separated by " / ", each naming the setting, who is in the frame and their emotion. Mark the one moment that should slow down (a turn in the story, a line that should land) with "(hold)".
+- Change the setting, time of day or framing from one chapter to the next, and give each chapter at least one close-up of an object or of hands.
 
 Length - you choose the runtime, between ${minMinutes} and ${maxMinutes} minutes (about 330 characters of narration per minute), from the material and not from the length of the reference video:
 - Count the distinct teachings that can each carry a chapter of their own (its own scene and takeaway). A chapter holds about 1.5-4.5 minutes, so the runtime is roughly chapters x 2-3 minutes (30 minutes needs at least 7 chapters; 12 minutes at most 8).
@@ -45,7 +49,7 @@ ${notes ? "Producer notes: " + notes : ""}
 Before you output, check the plan: every teaching is real and correctly attributed, no two takeaways overlap, nothing preaches or promises a miracle, the story runs from the first chapter to the last, and every hand-over leads into the next chapter. Fix the plan if any check fails.
 
 Output exactly one JSON code block and nothing else. Format:
-{"title": "...", "angle": "...", "hook": "...", "story": "...", "targetMinutes": 15, "lengthReason": "...", "chapters": [{"heading": "...", "keyPoints": ["...", "..."]}]}
+{"title": "...", "angle": "...", "hook": "...", "story": "...", "targetMinutes": 15, "lengthReason": "...", "chapters": [{"heading": "...", "keyPoints": ["...", "..."], "visual": "..."}]}
 - title: the video title.
 - angle: the new angle, in one sentence.
 - hook: what the first 30 seconds say: the scene, then what the viewer will get from the video.
@@ -53,6 +57,7 @@ Output exactly one JSON code block and nothing else. Format:
 - targetMinutes: an integer from ${minMinutes} to ${maxMinutes}.
 - lengthReason: in Vietnamese, why this length (how many distinct teachings, what the transcript covers and what you add).
 - chapters[].keyPoints: the takeaway first, then the teaching with its source, then the scene or story beat, then the small thing to do from tomorrow.
+- chapters[].visual: in English, the picture beats of the chapter, one of them marked "(hold)".
 
 Reference video transcript:
 ${transcript}`;

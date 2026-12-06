@@ -153,7 +153,6 @@ export function ProxiesTable({
       selectedIds={selectedIds}
       onToggleRow={onToggleRow}
       onToggleAll={onToggleAll}
-      onRowClick={proxy => onToggleRow(proxy.id)}
       emptyMessage={t('proxy.table.empty')}
       emptyDescription={t('proxy.table.emptyDesc')}
     />

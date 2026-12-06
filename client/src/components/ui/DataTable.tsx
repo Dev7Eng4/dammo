@@ -5,7 +5,7 @@ import {
   type ColumnDef,
   type Row,
 } from '@tanstack/react-table'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, MouseEvent } from 'react'
 import { cn } from '../../lib/cn'
 import { useTranslation } from 'react-i18next'
 
@@ -37,7 +37,11 @@ export type DataTableProps<TData> = {
   layout?: 'auto' | 'fixed'
 }
 
-const checkboxClassName = 'size-3.5 rounded border-border bg-surface accent-primary-500'
+/** A click on one of these inside a row belongs to that control, not to the row. */
+const ROW_CLICK_IGNORE_SELECTOR =
+  'a, button, input, select, textarea, label, [role="button"], [role="combobox"], [role="listbox"], [role="option"], [role="menu"], [role="menuitem"], [role="checkbox"], [role="switch"], [contenteditable="true"], [data-no-row-click]'
+
+const checkboxClassName ='size-3.5 rounded border-border bg-surface accent-primary-500'
 
 const stickyHeaderClass =
   'sticky top-0 z-10 bg-surface shadow-[0_1px_0_0_var(--color-border)]'
@@ -130,7 +134,8 @@ export function DataTable<TData>({
 
   const colCount = columns.length + (enableRowSelection ? 1 : 0) + (showRowNumbers ? 1 : 0)
   const allSelected = data.length > 0 && !!selectedIds && selectedIds.size === data.length
-  const isInteractive = Boolean(onRowClick)
+  const canToggleRows = enableRowSelection && Boolean(onToggleRow)
+  const isInteractive = Boolean(onRowClick) || canToggleRows
   const tableClassName = cn('w-full text-left text-sm', layout === 'fixed' && 'table-fixed')
 
   const headerRow = (
@@ -207,11 +212,22 @@ export function DataTable<TData>({
   }
 
   const handleRowActivate = (row: Row<TData>) => {
+    // With a checkbox column, clicking the row ticks / unticks it.
+    if (canToggleRows) onToggleRow!(row.id)
     onRowClick?.(row.original)
   }
 
+  const handleRowClick = (event: MouseEvent<HTMLTableRowElement>, row: Row<TData>) => {
+    const target = event.target as Element | null
+    // Clicks on a cell's own control (link, button, select, input, menu…) or inside a portaled
+    // menu that bubbles through React are that control's, not a row click.
+    if (!target || !event.currentTarget.contains(target)) return
+    if (target.closest(ROW_CLICK_IGNORE_SELECTOR) && target.closest('tr') === event.currentTarget) return
+    handleRowActivate(row)
+  }
+
   const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: Row<TData>) => {
-    if (!isInteractive) return
+    if (!isInteractive || event.target !== event.currentTarget) return
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       handleRowActivate(row)
@@ -229,7 +245,7 @@ export function DataTable<TData>({
           return (
             <tr
               key={id}
-              onClick={isInteractive ? () => handleRowActivate(row) : undefined}
+              onClick={isInteractive ? (event) => handleRowClick(event, row) : undefined}
               onKeyDown={isInteractive ? (event) => handleRowKeyDown(event, row) : undefined}
               tabIndex={isInteractive ? 0 : undefined}
               aria-selected={isActive || undefined}

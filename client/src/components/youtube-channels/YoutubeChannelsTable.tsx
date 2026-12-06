@@ -344,7 +344,6 @@ export function YoutubeChannelsTable({
       selectedIds={selectedIds}
       onToggleRow={onToggleRow}
       onToggleAll={onToggleAll}
-      onRowClick={channel => onToggleRow(channel.id)}
       emptyMessage={t('table.empty')}
     />
   )

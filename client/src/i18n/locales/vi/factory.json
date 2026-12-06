@@ -281,6 +281,7 @@
     "tab": {
       "videoAi": "Video AI",
       "chrome": "Chrome",
+      "muse": "Muse",
       "video": "Video",
       "taskQueue": "Hàng đợi",
       "seeding": "Seeding",
@@ -299,6 +300,21 @@
     "kenBurnsOnPrepareDesc": "Chỉ áp dụng lúc chuẩn bị. Bật thì tạo clip Ken Burns ngay khi có ảnh, nếu Ken Burns đang bật. Tắt thì chuẩn bị chỉ lưu ảnh; lúc tạo video vẫn theo option Ken Burns.",
     "transitions": "Chuyển cảnh giữa ảnh",
     "transitionsDesc": "Bật transition (xfade) giữa các ảnh; tắt thì cắt cứng.",
+    "muse": {
+      "hint": "Số Chrome profile (tài khoản Muse) chạy cùng lúc và số cửa sổ trên mỗi profile. Profile có tick Muse nhưng vượt quá số này sẽ đứng chờ, thay chỗ profile nào dừng (chưa đăng nhập, đang nghỉ vì hết lượt). Nhiều cửa sổ hơn thì nhanh hơn nhưng tốn RAM và tài khoản dễ bị Muse chặn.",
+      "image": {
+        "title": "Ảnh cảnh",
+        "desc": "Profile có tick Muse ở cột LLM Image. Mặc định 5 profile × 3 cửa sổ."
+      },
+      "video": {
+        "title": "Clip",
+        "desc": "Profile có tick Muse ở cột LLM Video. Mặc định 3 profile × 2 cửa sổ; máy 16 GB RAM không nên vượt khoảng 6 clip cùng lúc."
+      },
+      "profiles": "Số profile chạy cùng lúc (1–20)",
+      "tabs": "Số cửa sổ mỗi profile (1–5)",
+      "total": "Tối đa {{count}} việc cùng lúc ({{profiles}} profile × {{tabs}} cửa sổ).",
+      "ramEstimate": "Chrome cần khoảng {{gb}} GB RAM khi đang tạo clip."
+    },
     "chrome": {
       "hint": "Cách giữ cửa sổ Chrome chạy nền khi automation."
     },
@@ -316,7 +332,7 @@
     "concurrency": "Số job chạy đồng thời",
     "verboseLogs": "Hiển thị log chi tiết",
     "removeWatermark": "Xóa watermark Gemini",
-    "removeWatermarkDesc": "Bật: sau khi tạo thumbnail bằng Flow thành công, tạo lại 1 lần bằng Meta (đính kèm ảnh Flow làm tham chiếu) với prompt bên dưới, không resize, rồi dùng ảnh đó làm thumbnail. Nếu bước này lỗi sẽ giữ ảnh Flow.",
+    "removeWatermarkDesc": "Bật: sau khi tạo thumbnail bằng Flow thành công, tạo lại 1 lần bằng công cụ ở ô \"Ảnh scene\" (Muse hoặc Meta; nếu ô đó là Flow thì bỏ qua bước này), đính kèm ảnh Flow làm tham chiếu, với prompt bên dưới, không resize, rồi dùng ảnh đó làm thumbnail. Nếu bước này lỗi sẽ giữ ảnh Flow.",
     "removeWatermarkPrompt": "Prompt xóa watermark",
     "verboseLogsDesc": "Bật: log ffmpeg/progress/từng clip như hiện tại. Tắt: chỉ tên bước và thời gian thực hiện.",
     "save": "Lưu",

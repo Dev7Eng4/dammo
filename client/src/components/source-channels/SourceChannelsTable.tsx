@@ -144,7 +144,6 @@ export function SourceChannelsTable({
       selectedIds={selectedIds}
       onToggleRow={onToggleRow}
       onToggleAll={onToggleAll}
-      onRowClick={source => onToggleRow(source.id)}
       emptyMessage={t('table.empty')}
     />
   );

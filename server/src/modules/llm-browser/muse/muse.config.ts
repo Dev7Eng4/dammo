@@ -18,10 +18,18 @@
 export const MUSE_BASE_URL = 'https://muse.ai/';
 export const MUSE_NEW_THREAD_URL = 'https://muse.ai/thread/new';
 
-/** Whole budget for one image, from submit to the full-size image in the lightbox. */
-export const MUSE_IMAGE_TIMEOUT_MS = 240_000;
-/** Whole budget for one video, from submit to the MP4 in the chat. */
-export const MUSE_VIDEO_TIMEOUT_MS = 480_000;
+/**
+ * Muse only works through a US VPN, which the profile's extension connects after Chrome starts. A freshly launched
+ * profile waits this long on a blank page before loading muse.ai, so the first request already goes through the VPN.
+ */
+export const MUSE_PROFILE_WARMUP_MS = 20_000;
+/** Each further tab of an open profile waits this long on its blank page before loading muse.ai. */
+export const MUSE_EXTRA_TAB_WAIT_MS = 5_000;
+
+/** Whole budget for one image, from submit to the full-size image in the lightbox (slower through the VPN). */
+export const MUSE_IMAGE_TIMEOUT_MS = 360_000;
+/** Whole budget for one video, from submit to the MP4 in the chat (slower through the VPN). */
+export const MUSE_VIDEO_TIMEOUT_MS = 720_000;
 
 /**
  * Video length Muse can make, in seconds. The length goes in the prompt ("Create video 16:9 5s: …");
@@ -60,10 +68,17 @@ export const MUSE_SELECTORS = {
  * unavailable right now (503), so it didn't make the 5-second clip".
  */
 export const MUSE_IMAGE_ERROR_PATTERN =
-  /(ran into|hit|had) (an? )?(unexpected |internal )?(error|problem)|failed|couldn'?t|could not|can'?t (run|create|make)|unable to|unavailable|\b5\d\d\b|didn'?t (make|produce|create)|không (thể|tạo được)|lỗi/i;
+  /(ran into|hit|had) (an? )?(unexpected |internal )?(error|problem)|failed|couldn['’]?t|could not|can['’]?t (run|create|make)|unable to|unavailable|isn['’]?t available|\b5\d\d\b|didn['’]?t (make|produce|create)|không (thể|tạo được)|lỗi/i;
+
+/**
+ * Muse will never make this media on this account, e.g. "video generation still isn't available for this
+ * account in your country or region. It's a lasting restriction". No try on the same profile will help.
+ */
+export const MUSE_REGION_BLOCKED_PATTERN =
+  /in your (country|region)|country or region|lasting restriction|not (available|supported) (in|for) (your|this) (country|region|location)/i;
 
 /** The failure is Muse's video/image service being down: an immediate retry will not get past it. */
-export const MUSE_SERVICE_DOWN_PATTERN = /unavailable|\b50[234]\b|didn'?t respond|come back (to|in)|in a little while/i;
+export const MUSE_SERVICE_DOWN_PATTERN = /unavailable|\b50[234]\b|didn['’]?t respond|come back (to|in)|in a little while/i;
 
 /** Muse asked before creating the image instead of creating it. */
 export const MUSE_CONFIRM_QUESTION_PATTERN =

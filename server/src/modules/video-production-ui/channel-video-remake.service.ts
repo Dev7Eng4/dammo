@@ -7,6 +7,7 @@ import type { LlmTextProvider } from '../llm-browser/core/types.js';
 import { parseScriptText, scriptToText } from '../manual-video/manual-video.service.js';
 import { paths } from '../../config/paths.js';
 import { findReadyScript } from '../script-remake/remake-ready.js';
+import { clusterRemakeVisualNote } from '../brains/psy-clusters.js';
 import {
   REMAKE_CHARS_PER_MIN,
   remakeText,
@@ -142,6 +143,16 @@ async function writeState(workDir: string, patch: Partial<RemakeState>): Promise
   await fsp.writeFile(path.join(workDir, STATE_FILE), `${JSON.stringify(next, null, 2)}\n`, 'utf8');
 }
 
+/**
+ * Producer notes for the remake planner plus the channel cluster's visual plan (psy-clusters.ts): whether the
+ * pictures will show people with a mascot host or the mascot itself, so the story is written to be drawable.
+ */
+function withClusterVisualNote(notes: string | undefined, channelId: string | undefined): string | undefined {
+  const niche = channelId ? youtubeChannelsRepository.findById(channelId)?.niche : undefined;
+  const merged = [notes?.trim(), clusterRemakeVisualNote(niche)].filter(Boolean).join('\n');
+  return merged || undefined;
+}
+
 function requireRemakeChannel(channelId: string): void {
   const channel = youtubeChannelsRepository.findById(channelId);
   if (!channel) throw new AppError('Channel not found', 404, 'NOT_FOUND');
@@ -222,7 +233,7 @@ class ChannelVideoRemakeService {
       transcript: await fsp.readFile(transcriptPath, 'utf8'),
       outputDir: path.join(workDir, 'remake'),
       language: 'ja',
-      notes: input.notes,
+      notes: withClusterVisualNote(input.notes, channelId),
       sourceVideoIds: [videoId],
       promptSetId: input.promptSetId,
       provider: input.provider,
@@ -405,7 +416,9 @@ class ChannelVideoRemakeService {
     source?: { channelId: string; sourceVideoId: string },
   ): Promise<{ subtitlePath: string; voice: ChannelVideoVoice; outline: RemakeOutlineHint }> {
     const ready = await this.useReadyScript(workDir, hooks.log, source);
-    const outline = ready?.outline ?? (await this.remakeWithLlm(workDir, transcriptPath, config, hooks.log, source?.sourceVideoId));
+    const outline =
+      ready?.outline ??
+      (await this.remakeWithLlm(workDir, transcriptPath, config, hooks.log, source?.sourceVideoId, source?.channelId));
     hooks.onRemakeDone?.();
 
     this.assertVoiceFree();
@@ -476,7 +489,7 @@ class ChannelVideoRemakeService {
       story: meta.story ?? '',
       targetMinutes: plannedMinutes,
       lengthReason,
-      chapters: chapters.map(chapter => ({ heading: chapter.heading, keyPoints: [] })),
+      chapters: chapters.map((chapter, index) => ({ heading: chapter.heading, keyPoints: [], visual: meta.chapters?.[index]?.visual ?? '' })),
     };
 
     const outputDir = path.join(workDir, 'remake');
@@ -518,14 +531,17 @@ class ChannelVideoRemakeService {
     config: RemakeAutoConfig,
     log: (message: string) => void,
     sourceVideoId?: string,
+    channelId?: string,
   ): Promise<RemakeOutlineHint> {
     if (scriptRemakeService.isBusy()) {
       throw new AppError('Đang có một lượt remake khác chạy — chờ xong rồi chuẩn bị lại', 409, 'REMAKE_BUSY');
     }
+    const notes = withClusterVisualNote(undefined, channelId);
     const started = await scriptRemakeService.start({
       transcript: await fsp.readFile(transcriptPath, 'utf8'),
       outputDir: path.join(workDir, 'remake'),
       language: 'ja',
+      ...(notes ? { notes } : {}),
       ...(sourceVideoId ? { sourceVideoIds: [sourceVideoId] } : {}),
       ...(config.promptSetId ? { promptSetId: config.promptSetId } : {}),
       ...(config.provider ? { provider: config.provider } : {}),

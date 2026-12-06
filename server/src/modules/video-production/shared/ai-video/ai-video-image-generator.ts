@@ -24,8 +24,17 @@ import {
   seedImageReferencesFromChannelMascots,
 } from './ai-video-channel-mascots.js';
 import { ensureChannelMascotProfile, findMascotScenePromptIssue } from './ai-video-mascot-profile.js';
+import {
+  findHostMascotShareIssue,
+  hostMascotCharacter,
+  placeHostMascotImage,
+  resolveChannelMascotRole,
+  resolveChannelNiche,
+  withHostMascotCharacter,
+} from './ai-video-mascot-role.js';
 import { tryParseAiVideoSceneResponse } from './ai-video-scene-response.js';
-import { prepareTranscriptDensityChunks } from './ai-video-transcript.js';
+import { chunkTranscriptByMaxSpan, prepareTranscriptDensityChunks } from './ai-video-transcript.js';
+import { clipMarkInstructions, splitCuesByClipSchedule, type ClipBandKind } from './ai-video-clip-schedule.js';
 import {
   AI_VIDEO_SCENE_PROMPT_TIMEOUT_MS,
   MASCOT_SCENES_PROMPT_KEY,
@@ -61,6 +70,8 @@ interface DensityChunkJob {
   totalChunks: number;
   maxDurationSec: number;
   transcriptChunk: TranscriptCue[];
+  /** Clip schedule band of this chunk: the LLM also marks its clip scenes. */
+  clipBand?: ClipBandKind;
 }
 
 function createProfileBorrowPool(profileIds: string[]) {
@@ -113,6 +124,49 @@ function buildDensityChunkJobs(
   }
 
   return jobs;
+}
+
+const SCHEDULE_BAND_DENSITY: Record<ClipBandKind, AiVideoDensityLevel> = {
+  intro: 'high',
+  dense: 'high',
+  sparse: 'medium',
+  chapters: 'low',
+};
+
+/** LLM jobs for the clip schedule: each band of the video cut with its own max scene length and clip rule. */
+function buildClipScheduleChunkJobs(cues: TranscriptCue[], totalDurationSec: number): DensityChunkJob[] {
+  const jobs: DensityChunkJob[] = [];
+  splitCuesByClipSchedule(cues, totalDurationSec).forEach(({ band, cues: bandCues }) => {
+    const chunks = chunkTranscriptByMaxSpan(bandCues);
+    chunks.forEach((transcriptChunk, chunkIndex) => {
+      jobs.push({
+        density: SCHEDULE_BAND_DENSITY[band.kind],
+        chunkIndex,
+        totalChunks: chunks.length,
+        maxDurationSec: band.maxSceneSec,
+        transcriptChunk,
+        clipBand: band.kind,
+      });
+    });
+  });
+  return jobs;
+}
+
+/** Scene-prompt jobs: by the clip schedule when the channel uses it, else by density tiers. */
+function buildScenePromptJobs(
+  input: GenerateAiVideoImagesInput,
+  prepared: Awaited<ReturnType<typeof prepareTranscriptDensityChunks>>,
+  log: (msg: string) => void,
+): DensityChunkJob[] {
+  if (!input.clipSchedule) return buildDensityChunkJobs(prepared.chunks, input.densityMaxSceneSec);
+  const cues = [...prepared.segments.high, ...prepared.segments.medium, ...prepared.segments.low];
+  const bands = splitCuesByClipSchedule(cues, prepared.totalDurationSec);
+  log(
+    `[ai-video] Clip schedule: ${bands
+      .map(({ band, cues: bandCues }) => `${band.label} ≤${band.maxSceneSec}s (${bandCues.length} cue(s))`)
+      .join(', ')}`,
+  );
+  return buildClipScheduleChunkJobs(cues, prepared.totalDurationSec);
 }
 
 /** Tolerance for LLM rounding scene boundaries slightly past the chunk edges. */
@@ -180,7 +234,7 @@ async function executeScenePromptChunk(
       : [JSON.stringify(job.transcriptChunk), input.visualStyle.rule, niche, job.maxDurationSec];
 
   // TODO(dynamic): temporary hard-coded test for the senior nutrition niche; drop so only the prompt-set template remains.
-  const userPrompt =
+  const templatePrompt =
     isSeniorNutritionTestNiche(input.nicheId) && options?.charactersJson !== undefined && !input.mascotProfile
       ? buildSeniorNutritionScenePrompt(
           JSON.stringify(job.transcriptChunk),
@@ -189,6 +243,7 @@ async function executeScenePromptChunk(
           options.charactersJson,
         )
       : await executePromptTemplate(input.language, promptKey, args);
+  const userPrompt = job.clipBand ? `${templatePrompt}${clipMarkInstructions(job.clipBand)}` : templatePrompt;
 
   const chunkStartMs = srtTimestampToMs(job.transcriptChunk[0].startTime);
   const chunkEndMs = srtTimestampToMs(job.transcriptChunk[job.transcriptChunk.length - 1].endTime);
@@ -223,7 +278,13 @@ async function executeScenePromptChunk(
       });
 
       const inRange = parsed && !scenesOutsideChunkRange(parsed, chunkStartMs, chunkEndMs);
-      const mascotIssue = inRange && input.mascotProfile ? findMascotScenePromptIssue(parsed) : null;
+      const mascotIssue = !inRange
+        ? null
+        : input.mascotProfile
+          ? findMascotScenePromptIssue(parsed)
+          : input.hostMascot
+            ? findHostMascotShareIssue(parsed, input.hostMascot.role)
+            : null;
       if (inRange && !mascotIssue) {
         return parsed;
       }
@@ -352,7 +413,11 @@ async function generateScenePromptsFromJobs(
 
     const allScenes = chunkResults.flat();
     const filePath = await persistAiScenePromptsFile(input.workDir, input.youtubeVideoId, allScenes);
-    log(`[ai-video] Scene prompts saved → ${filePath} (${allScenes.length} scene(s))`);
+    const clipMarks = allScenes.filter(scene => scene.clip).length;
+    log(
+      `[ai-video] Scene prompts saved → ${filePath} (${allScenes.length} scene(s)` +
+        `${jobs.some(job => job.clipBand) ? `, ${clipMarks} marked for a clip by the LLM` : ''})`,
+    );
 
     return { scenes: allScenes, filePath };
   } finally {
@@ -368,7 +433,7 @@ export async function generateAiVideoImages(input: GenerateAiVideoImagesInput): 
   const prepared = await prepareTranscriptDensityChunks(input.subtitlePath, input.audioPath, {
     maxTranscriptSec: input.maxTranscriptSec,
   });
-  const jobs = buildDensityChunkJobs(prepared.chunks, input.densityMaxSceneSec);
+  const jobs = buildScenePromptJobs(input, prepared, log);
 
   if (jobs.length === 0) {
     throw new AppError('No transcript chunks available for AI scene prompt generation', 400, 'INVALID_INPUT');
@@ -401,7 +466,7 @@ export async function generateAiVideoImagesWithReference(
     `[ai-video] useReferenceImage=true → flow ${describeSceneImageFlow(input, [characterDesignPromptKey, scenePromptKey])}`,
   );
 
-  const characters = await generateCharacterPrompts({
+  let characters = await generateCharacterPrompts({
     promptKey: characterDesignPromptKey,
     workDir: input.workDir,
     youtubeVideoId: input.youtubeVideoId,
@@ -412,11 +477,20 @@ export async function generateAiVideoImagesWithReference(
     nicheId: input.nicheId,
     onLog: input.onLog,
   });
+  if (input.hostMascot) {
+    // The mascot is never redesigned: its channel image becomes image-references/mascot.* and it joins the cast.
+    await placeHostMascotImage(input.channelId, input.workDir);
+    characters = withHostMascotCharacter(
+      characters,
+      hostMascotCharacter(input.hostMascot.profile, input.hostMascot.role, input.hostMascot.channelNiche),
+    );
+    log(`[ai-video] Mascot added to the cast as ${input.hostMascot.role} (${characters.length - 1} human character(s))`);
+  }
 
   const prepared = await prepareTranscriptDensityChunks(input.subtitlePath, input.audioPath, {
     maxTranscriptSec: input.maxTranscriptSec,
   });
-  const jobs = buildDensityChunkJobs(prepared.chunks, input.densityMaxSceneSec);
+  const jobs = buildScenePromptJobs(input, prepared, log);
 
   if (jobs.length === 0) {
     throw new AppError('No transcript chunks available for AI scene prompt generation', 400, 'INVALID_INPUT');
@@ -515,6 +589,19 @@ async function withChannelMascot(input: GenerateAiVideoImagesInput): Promise<Gen
   const log = (msg: string) => emitDetailLog(msg, input.onLog);
   const mascotProfile = await ensureChannelMascotProfile(input.channelId, log);
   if (!mascotProfile) return input;
+  const role = resolveChannelMascotRole(input.channelId);
+  if (role !== 'lead') {
+    // People carry this cluster's stories; the mascot hosts. Reference flow: a human cast plus the mascot.
+    log(
+      `[ai-video] Channel mascot role "${role}" for this cluster → reference flow: human cast for the story, ` +
+        'the mascot joins the cast as host only',
+    );
+    return {
+      ...input,
+      useReferenceImage: true,
+      hostMascot: { profile: mascotProfile, role, channelNiche: resolveChannelNiche(input.channelId) ?? input.nicheId },
+    };
+  }
   log(
     '[ai-video] Channel mascot found → scene prompts are written around the mascot (mascot_scenes template' +
       (input.useReferenceImage ? ', character design step skipped' : '') +

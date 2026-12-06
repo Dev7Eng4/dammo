@@ -541,7 +541,7 @@
     "copyFolderError": "Không thể sao chép đường dẫn folder video",
     "copyFolderTitle": "Sao chép đường dẫn folder video",
     "changeThumb": "Thay đổi thumbnail",
-    "removeWatermark": "Xóa watermark (Meta)",
+    "removeWatermark": "Xóa watermark",
     "removingWatermark": "Đang xóa watermark qua Meta…",
     "removeWatermarkSaveFirst": "Hãy lưu thumbnail mới trước khi xóa watermark",
     "removeWatermarkSuccess": "Đã xóa watermark thumbnail",

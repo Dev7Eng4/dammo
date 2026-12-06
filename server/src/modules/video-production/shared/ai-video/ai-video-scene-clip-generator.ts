@@ -8,18 +8,13 @@ import { closeChromeProfiles } from '../../../chrome-profiles/chrome-profile.run
 import type { FlowImageToVideoJob } from '../../../llm-browser/flow/flow.types.js';
 import { FLOW_VIDEO_SETTINGS_ONLY } from '../../../llm-browser/flow/flow-video-ui.js';
 import { emitDetailLog } from '../video-log.js';
-import {
-  AI_INTERLEAVED_MAX_GAP_SEC,
-  AI_INTERLEAVED_MIN_GAP_SEC,
-  AI_INTRO_VIDEO_SEC,
-  AI_VIDEO_CLIP_SEC,
-  AI_VIDEOS_DIRNAME,
-} from './ai-video.constants.js';
+import { AI_INTRO_VIDEO_SEC, AI_VIDEOS_DIRNAME } from './ai-video.constants.js';
+import { planScheduledClips, withPlannedClipSpans, type PlannedClip } from './ai-video-clip-schedule.js';
 import { generateVideosFromImagesWithMuse } from '../../../llm-browser/muse/muse-video-batch.js';
 import { generateVideosFromImagesWithMeta } from '../../../llm-browser/meta/meta-video-batch.js';
 import { MEDIA_BROWSER_PROVIDER_LABEL, type MediaBrowserProvider } from '../../../llm-browser/core/types.js';
 import { defaultMotionClipProvider } from './motion-provider.js';
-import { sceneClipJobLengthSec } from './ai-video-clip-span.js';
+import { readClipAudioSpeed, sceneClipJobLengthSec } from './ai-video-clip-span.js';
 import { persistAiScenePromptsFile } from './ai-video-scene-prompts-store.js';
 import { resolveSceneImageAbsolutePath } from './ai-video-scene-timing.js';
 import { isTitleScene } from './ai-video-title-card.js';
@@ -68,68 +63,46 @@ export function buildSceneMotionPrompt(scenePrompt: string, motionPrompt?: strin
 }
 
 /**
- * How badly a scene fits one Flow clip: scenes longer than the clip freeze on its last frame
- * (weighted heavier), shorter ones only cut the motion early.
+ * Clips the given mode makes (only scenes that already have an image; never title cards). `full` and
+ * `intro` make one clip per scene; `interleaved` follows the clip schedule (ai-video-clip-schedule.ts),
+ * whose clips may cover the next scenes too.
  */
-function clipFitCost(durationSec: number): number {
-  return durationSec > AI_VIDEO_CLIP_SEC ? (durationSec - AI_VIDEO_CLIP_SEC) * 3 : AI_VIDEO_CLIP_SEC - durationSec;
-}
-
-/**
- * Interleaved pick over eligible scenes (in order): every intro scene, then one clip whose start is
- * `minGapSec`–`maxGapSec` after the previous clip's start, choosing the candidate whose length fits a
- * clip best. When no scene starts inside the window (long scenes), the first one after it is taken.
- */
-export function selectInterleavedScenes<T>(
-  eligible: T[],
-  startSec: (scene: T) => number,
-  durationSec: (scene: T) => number,
+export function planScenesForVideo(
+  scenes: AiVideoScenePrompt[],
+  mode: AiSceneVideoMode,
   introSec: number = AI_INTRO_VIDEO_SEC,
-  minGapSec: number = AI_INTERLEAVED_MIN_GAP_SEC,
-  maxGapSec: number = AI_INTERLEAVED_MAX_GAP_SEC,
-): T[] {
-  const picked: T[] = [];
-  let cursor = 0;
-  while (cursor < eligible.length && startSec(eligible[cursor]!) < introSec) {
-    picked.push(eligible[cursor]!);
-    cursor += 1;
-  }
-  // No intro scene: the first gap counts from the start of the video.
-  let lastStart = picked.length > 0 ? startSec(picked[picked.length - 1]!) : 0;
-  for (;;) {
-    while (cursor < eligible.length && startSec(eligible[cursor]!) < lastStart + minGapSec) cursor += 1;
-    if (cursor >= eligible.length) break;
-    let best = cursor;
-    for (let i = cursor + 1; i < eligible.length && startSec(eligible[i]!) <= lastStart + maxGapSec; i += 1) {
-      if (clipFitCost(durationSec(eligible[i]!)) < clipFitCost(durationSec(eligible[best]!))) best = i;
-    }
-    picked.push(eligible[best]!);
-    lastStart = startSec(eligible[best]!);
-    cursor = best + 1;
-  }
-  return picked;
+  audioSpeed = 1,
+): PlannedClip[] {
+  if (mode === 'interleaved') return planScheduledClips(scenes, audioSpeed);
+  const planned: PlannedClip[] = [];
+  scenes.forEach((scene, index) => {
+    if (!scene.path?.trim() || isTitleScene(scene)) return;
+    if (mode === 'intro' && srtTimestampToMs(scene.startTime) >= introSec * 1_000) return;
+    planned.push({ index, span: 1 });
+  });
+  return planned;
 }
 
-/** Scenes that should become video clips for the given mode (only scenes that already have an image; never title cards). */
+/** Scene indexes that become video clips for the given mode (see planScenesForVideo). */
 export function selectScenesForVideo(
   scenes: AiVideoScenePrompt[],
   mode: AiSceneVideoMode,
   introSec: number = AI_INTRO_VIDEO_SEC,
 ): number[] {
-  const eligible: number[] = [];
-  scenes.forEach((scene, index) => {
-    if (!scene.path?.trim() || isTitleScene(scene)) return;
-    if (mode === 'intro' && srtTimestampToMs(scene.startTime) >= introSec * 1_000) return;
-    eligible.push(index);
-  });
-  if (mode !== 'interleaved') return eligible;
-  const startSec = (index: number) => srtTimestampToMs(scenes[index]!.startTime) / 1_000;
-  return selectInterleavedScenes(
-    eligible,
-    startSec,
-    index => (srtTimestampToMs(scenes[index]!.endTime) - srtTimestampToMs(scenes[index]!.startTime)) / 1_000,
-    introSec,
-  );
+  return planScenesForVideo(scenes, mode, introSec).map(clip => clip.index);
+}
+
+/**
+ * The mode's clips with their spans written onto the scenes (`clipSpan`), so each clip is made as long
+ * as the time it fills. Spans already set by hand or by the motion skill are kept.
+ */
+export function planSceneClipsOnScenes(
+  workDir: string,
+  scenes: AiVideoScenePrompt[],
+  mode: AiSceneVideoMode,
+): { indexes: number[]; scenes: AiVideoScenePrompt[] } {
+  const plan = planScenesForVideo(scenes, mode, AI_INTRO_VIDEO_SEC, readClipAudioSpeed(workDir));
+  return { indexes: plan.map(clip => clip.index), scenes: withPlannedClipSpans(scenes, plan) };
 }
 
 /** Of `indexes`, the scenes whose clip file is not on disk yet. */
@@ -230,7 +203,7 @@ export async function generateAiSceneVideoClips(
 ): Promise<GenerateAiSceneVideoClipsResult> {
   const log = (msg: string) => emitDetailLog(msg, input.onLog);
   const provider = input.provider ?? defaultMotionClipProvider();
-  const indexes = selectScenesForVideo(input.scenes, input.mode);
+  const { indexes, scenes: planned } = planSceneClipsOnScenes(input.workDir, input.scenes, input.mode);
 
   if (indexes.length === 0) {
     log(`[ai-video] No scene eligible for video (mode=${input.mode})`);
@@ -243,7 +216,7 @@ export async function generateAiSceneVideoClips(
   );
   const { made, failed } = await makeSceneClipFiles({
     workDir: input.workDir,
-    scenes: input.scenes,
+    scenes: planned,
     indexes,
     provider,
     onLog: log,
@@ -254,7 +227,7 @@ export async function generateAiSceneVideoClips(
     log(`[ai-video] ${failure.name}: no video, keeping image — ${failure.reason}`);
   }
 
-  const scenes = input.scenes.map((scene, index) => {
+  const scenes = planned.map((scene, index) => {
     if (made.includes(index)) return { ...scene, videoPath: sceneClipRelativePath(index) };
     const { videoPath: _removed, ...rest } = scene;
     return rest;

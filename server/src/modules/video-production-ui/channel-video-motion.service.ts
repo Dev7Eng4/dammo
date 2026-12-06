@@ -12,8 +12,8 @@ import { resolveSceneVideoMode } from '../video-production/pipelines/reup-audio/
 import {
   buildSceneMotionPrompt,
   makeSceneClipFiles,
+  planSceneClipsOnScenes,
   scenesMissingClip,
-  selectScenesForVideo,
 } from '../video-production/shared/ai-video/ai-video-scene-clip-generator.js';
 import { readAiScenePromptsFileSync, saveAiScenePromptsFile } from '../video-production/shared/ai-video/ai-video-scene-prompts-store.js';
 import { resolveSceneImageAbsolutePath } from '../video-production/shared/ai-video/ai-video-scene-timing.js';
@@ -39,6 +39,8 @@ export interface ChannelVideoMotionScene {
   clipVersion: number;
   /** The exact Flow (Veo) prompt the app sends for this scene's clip, to copy and make it by hand. */
   motionPrompt: string;
+  /** The scene LLM marked this scene for a clip (clip schedule). */
+  clip?: boolean;
 }
 
 export interface ChannelVideoMotionJob {
@@ -105,6 +107,7 @@ class ChannelVideoMotionService {
         hasClip: Boolean(clip?.isFile()),
         clipVersion: clip?.mtimeMs ? Math.round(clip.mtimeMs) : 0,
         motionPrompt: buildSceneMotionPrompt(scene.prompt ?? '', scene.motionPrompt),
+        ...(scene.clip ? { clip: true } : {}),
       };
     });
     return {
@@ -130,11 +133,15 @@ class ChannelVideoMotionService {
     const file = readScenes(workDir);
     if (!file || file.scenes.length === 0) throw new AppError('Chưa có scene — tạo scene & ảnh trước', 409, 'STAGE_ORDER');
 
-    const scenes = file.scenes;
-    const wanted =
+    const planned =
       mode === 'scenes'
-        ? indexes.filter(index => scenes[index]?.path?.trim() && !isTitleScene(scenes[index]!))
-        : selectScenesForVideo(scenes, mode);
+        ? {
+            indexes: indexes.filter(index => file.scenes[index]?.path?.trim() && !isTitleScene(file.scenes[index]!)),
+            scenes: file.scenes,
+          }
+        : planSceneClipsOnScenes(workDir, file.scenes, mode);
+    const scenes = planned.scenes;
+    const wanted = planned.indexes;
     const todo = scenesMissingClip(workDir, scenes, wanted);
     if (todo.length === 0) {
       throw new AppError(wanted.length === 0 ? 'Không có cảnh nào để tạo video' : 'Các cảnh đã chọn đều có clip rồi', 400, 'NOTHING_TO_DO');
@@ -169,7 +176,11 @@ class ChannelVideoMotionService {
         const latest = readScenes(workDir);
         if (!latest) throw new Error('Không đọc lại được danh sách scene');
         for (const index of madeNow) {
-          if (latest.scenes[index]) latest.scenes[index].videoPath = sceneClipRelativePath(index);
+          const scene = latest.scenes[index];
+          if (!scene) continue;
+          scene.videoPath = sceneClipRelativePath(index);
+          // The clip was made to cover these scenes (schedule plan); keep its span with it.
+          if (!scene.clipSpan && (scenes[index]?.clipSpan ?? 1) > 1) scene.clipSpan = scenes[index]!.clipSpan;
         }
         saveAiScenePromptsFile(workDir, latest);
         const made = todo.filter(index => latest.scenes[index]?.videoPath).length;

@@ -7,6 +7,7 @@ import {
   LLM_VIDEO_OPTIONS,
   type ChromeProfile,
   type ChromeProfileLlmField,
+  type MuseMediaKind,
 } from '../../types/chromeProfile';
 import { DataTable, MultiSelect } from '../ui';
 
@@ -16,6 +17,12 @@ interface ChromeProfilesTableProps {
   loading?: boolean;
   onSelect: (id: string) => void;
   onLlmChange: (id: string, field: ChromeProfileLlmField, value: string[]) => void;
+  /** End the Muse rest shown under the LLM Image / LLM Video picker. */
+  onClearMuseRest: (id: string, media: MuseMediaKind) => void;
+  /** Ticked profiles (checkbox column). */
+  checkedIds: Set<string>;
+  onToggleChecked: (id: string) => void;
+  onToggleAllChecked: () => void;
 }
 
 const LLM_LABELS: Record<string, string> = {
@@ -26,6 +33,19 @@ const LLM_LABELS: Record<string, string> = {
   flow: 'Flow',
   muse: 'Muse',
 };
+
+/** The Muse media whose rest shows under each LLM column. */
+const MUSE_REST_MEDIA: Partial<Record<ChromeProfileLlmField, MuseMediaKind>> = {
+  llmImage: 'image',
+  llmVideo: 'video',
+};
+
+/** "13:35 05/12": the rest usually ends within a day, so time first. */
+function formatRestTime(iso: string): string {
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(date.getHours())}:${pad(date.getMinutes())} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}`;
+}
 
 const LLM_COLUMNS: {
   field: ChromeProfileLlmField;
@@ -42,13 +62,17 @@ export function ChromeProfilesTable({
   loading,
   onSelect,
   onLlmChange,
+  onClearMuseRest,
+  checkedIds,
+  onToggleChecked,
+  onToggleAllChecked,
 }: ChromeProfilesTableProps) {
   const { t } = useTranslation('browser');
 
   // flexRender mounts each cell as a component, so new cell functions on every render would
   // remount cells (and close an open LLM menu). Keep columns stable; read callbacks via a ref.
-  const handlersRef = useRef({ onLlmChange });
-  handlersRef.current = { onLlmChange };
+  const handlersRef = useRef({ onLlmChange, onClearMuseRest });
+  handlersRef.current = { onLlmChange, onClearMuseRest };
 
   const columns = useMemo<ColumnDef<ChromeProfile, unknown>[]>(() => {
     return [
@@ -69,6 +93,10 @@ export function ChromeProfilesTable({
         header: t(`chrome.table.col.${field}`),
         cell: ({ row }) => {
           const profile = row.original;
+          const media = MUSE_REST_MEDIA[field];
+          const rest = media ? profile.museRest?.[media] : undefined;
+          // A rest that ran out while the page was open is no longer shown as one.
+          const resting = rest && Date.parse(rest.until) > Date.now() ? rest : undefined;
           return (
             // Stop clicks (incl. the portaled menu, which bubbles through React) from selecting the row.
             <div onClick={e => e.stopPropagation()}>
@@ -83,22 +111,33 @@ export function ChromeProfilesTable({
                 className="w-full"
                 triggerClassName="min-h-7 py-1 text-xs"
               />
+              {media && resting && (
+                <div
+                  className="mt-1 flex flex-wrap items-center gap-x-1.5 text-[11px] leading-tight text-amber-400"
+                  title={[
+                    t('chrome.table.museRestTitle', {
+                      kind: t(`chrome.table.museRestKind.${resting.kind}`),
+                      time: formatRestTime(resting.until),
+                    }),
+                    resting.reason,
+                  ]
+                    .filter(Boolean)
+                    .join('\n')}
+                >
+                  <span>{t('chrome.table.museRest', { time: formatRestTime(resting.until) })}</span>
+                  <button
+                    type="button"
+                    className="shrink-0 rounded px-1 text-amber-300 underline-offset-2 hover:underline"
+                    onClick={() => handlersRef.current.onClearMuseRest(profile.id, media)}
+                  >
+                    {t('chrome.table.museRestClear')}
+                  </button>
+                </div>
+              )}
             </div>
           );
         },
       })),
-      {
-        accessorKey: 'id',
-        header: t('chrome.table.col.profileId'),
-        cell: ({ getValue }) => {
-          const id = getValue<string>();
-          return (
-            <span className="block truncate font-mono text-xs text-neutral-300" title={id}>
-              {id}
-            </span>
-          );
-        },
-      },
     ];
   }, [t]);
 
@@ -112,6 +151,10 @@ export function ChromeProfilesTable({
       onRowClick={profile => onSelect(profile.id)}
       emptyMessage={t('chrome.table.empty')}
       layout="fixed"
+      enableRowSelection
+      selectedIds={checkedIds}
+      onToggleRow={onToggleChecked}
+      onToggleAll={onToggleAllChecked}
     />
   );
 }

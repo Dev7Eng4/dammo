@@ -207,7 +207,7 @@
     "modes": {
       "intro": "Intro only (first {{sec}}s)",
       "full": "Every scene",
-      "interleaved": "Intro + 1 clip every {{min}}–{{max}} min",
+      "interleaved": "All clips for the first minute, then fewer",
       "scenes": "Pick scenes"
     },
     "channelImages": "This channel is set to image-based video — pick intro or every scene to add motion.",
@@ -216,6 +216,8 @@
     "working": "Making clips…",
     "summary": "{{targets}} scenes selected, {{done}} already have a clip · project: {{clips}}/{{total}} scenes are video",
     "frozen": "{{count}} scenes are longer than {{clip}}s: a clip lasts {{clip}}s, so the rest holds the last frame (~{{sec}}s in total). For all-video, use high scene density (short scenes) when making scenes.",
+    "covers": "clip also covers the next {{count}} scene(s) ({{sec}}s)",
+    "llmPick": "picked for a clip by the LLM",
     "badgeClip": "Clip",
     "badgeImage": "Image",
     "remove": "Remove clip",

@@ -9,6 +9,7 @@ import { splitCaptionSentence } from '../video-production/shared/render-core/cap
 import type { NarrationVoice } from '../voice/narration-voice.js';
 import { applyNarrationReadings, findRiskyTerms, readNarrationReadings, type RiskyTerm } from '../voice/narration-readings.js';
 import { recordNarrationVoice } from '../voice/voicevox-credit.js';
+import { isBeatMark } from '../script-remake/script-remake.quality.js';
 import type { VideoAgentScriptChapter } from './video-agent.types.js';
 
 /**
@@ -31,6 +32,8 @@ export const NARRATION_PACING = {
   shortSentencePauseSec: 1.0,
   shortSentenceChars: 14,
   chapterPauseSec: 2.0,
+  /** Extra silence at a （間） line in the script: a turn in the story or a line that should land. */
+  beatPauseSec: 1.2,
 } as const;
 /** Bumped whenever the pacing changes so cached sentence WAVs are re-synthesized. */
 const PACING_VERSION = 2;
@@ -222,6 +225,10 @@ export async function writeProvisionalSubtitle(params: {
   let cursor = 0;
   for (const [chapterIndex, chapter] of params.chapters.entries()) {
     for (const sentence of chapter.sentences) {
+      if (isBeatMark(sentence)) {
+        cursor += NARRATION_PACING.beatPauseSec;
+        continue;
+      }
       const lines = splitCaption(sentence);
       for (const line of lines) {
         const duration = line.length / (ESTIMATED_CHARS_PER_SEC * params.speedScale * NARRATION_PACING.baseSpeed);
@@ -254,7 +261,7 @@ export async function synthesizeNarration(params: {
   const voiceDir = path.join(params.workDir, 'voice');
   await fs.mkdir(voiceDir, { recursive: true });
 
-  const total = params.chapters.reduce((sum, chapter) => sum + chapter.sentences.length, 0);
+  const total = params.chapters.reduce((sum, chapter) => sum + chapter.sentences.filter(s => !isBeatMark(s)).length, 0);
   const pcmChunks: Buffer[] = [];
   const blocks: SrtBlock[] = [];
   let format: PcmWav | null = null;
@@ -268,6 +275,14 @@ export async function synthesizeNarration(params: {
     const chapterStart = cursor;
     for (const sentence of chapter.sentences) {
       params.signal?.throwIfAborted();
+      // A beat is silence, not speech: it lengthens the pause after the sentence before it.
+      if (isBeatMark(sentence)) {
+        if (format) {
+          pcmChunks.push(silencePcm(format, NARRATION_PACING.beatPauseSec));
+          cursor += NARRATION_PACING.beatPauseSec;
+        }
+        continue;
+      }
       const pause = sentencePauseSec(sentence);
       // The voice reads dictionary words as their katakana; captions keep the script's text.
       const spokenText = applyNarrationReadings(sentence, readings);

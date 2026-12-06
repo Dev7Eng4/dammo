@@ -103,7 +103,6 @@ export function MailAccountsTable({
       selectedIds={selectedIds}
       onToggleRow={onToggleRow}
       onToggleAll={onToggleAll}
-      onRowClick={account => onToggleRow(account.id)}
       emptyMessage={t('table.empty')}
     />
   );

@@ -113,7 +113,6 @@ export function SourceChannelVideosTable({
       selectedIds={selectedIds}
       onToggleRow={onToggleRow}
       onToggleAll={onToggleAll}
-      onRowClick={video => onToggleRow(video.id)}
       emptyMessage={t('videos.empty')}
     />
   );

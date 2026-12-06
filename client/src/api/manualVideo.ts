@@ -112,6 +112,8 @@ export interface ManualSceneItem {
   clipVersion: number
   /** The exact Flow (Veo) prompt the app sends for this scene's clip, to copy and make it by hand. */
   motionPrompt?: string
+  /** The scene LLM marked this scene for a clip (clip schedule): the planner takes it first. */
+  clip?: boolean
 }
 
 export function fetchManualScenes(id: string, options?: FetchOptions) {

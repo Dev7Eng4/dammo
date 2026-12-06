@@ -1,7 +1,8 @@
 import { errorMessage } from '../../../shared/error-message.js';
 import type { Page } from 'playwright';
 import { AppError, isAppError } from '../../../shared/http/errors.js';
-import { getChromeProfilePage, isChromeProfileOpen, openChromeProfile } from '../../chrome-profiles/chrome-profile.runner.js';
+import { waitIfOffline } from '../../../shared/net/network-watch.js';
+import { getChromeProfilePage, isChromeProfileOpen } from '../../chrome-profiles/chrome-profile.runner.js';
 import { chromeProfilesService } from '../../chrome-profiles/chrome-profiles.service.js';
 import type { ChromeProfile } from '../../chrome-profiles/chrome-profiles.types.js';
 import { getMuseBrowserHandler } from '../core/registry.js';
@@ -14,6 +15,7 @@ import {
   MUSE_VIDEO_MIN_SECONDS,
   MUSE_VIDEO_TIMEOUT_MS,
 } from './muse.config.js';
+import { earliestRestEnd, openMuseProfile, restProfileOnMuseLimit, splitRestingMuseProfiles } from './muse-batch-support.js';
 
 const MUSE_PROVIDER = 'muse' as const;
 const DEFAULT_MAX_ATTEMPTS = 3;
@@ -21,7 +23,14 @@ const RETRY_DELAY_MS = 5_000;
 /** Muse said its image/video service is down: give it this long (times the attempt number) before the next try. */
 const SERVICE_DOWN_RETRY_DELAY_MS = 60_000;
 /** Errors no retry can fix. */
-const FATAL_CODES = new Set(['MUSE_NOT_LOGGED_IN', 'NO_LLM_PROFILE', 'NOT_FOUND', 'PROFILE_NOT_OPEN']);
+const FATAL_CODES = new Set([
+  'MUSE_NOT_LOGGED_IN',
+  'MUSE_REGION_BLOCKED',
+  'MUSE_LIMIT_REACHED',
+  'NO_LLM_PROFILE',
+  'NOT_FOUND',
+  'PROFILE_NOT_OPEN',
+]);
 
 type MuseMediaKind = 'image' | 'video';
 
@@ -84,7 +93,7 @@ export class MuseBrowserService {
   /** Open the profile and a new Muse side chat on its first tab. */
   async open(profileId: string): Promise<LlmBrowserSession> {
     const profile = chromeProfilesService.getById(profileId);
-    await openChromeProfile(profile.id, profile.userDataDir, { background: true, gpu: true });
+    await openMuseProfile(profile, msg => console.log(msg));
     const page = await getChromeProfilePage(profile.id);
     await getMuseBrowserHandler().open(page);
     return upsertLlmBrowserSession(profileId, MUSE_PROVIDER);
@@ -145,11 +154,20 @@ export class MuseBrowserService {
     return this.runWithRetries('video', options, page => this.generateVideoOnPage(page, prompt, options));
   }
 
+  /** The given profile, else the first Muse profile for this media that is not resting after a Muse limit. */
   private resolveProfile(kind: MuseMediaKind, profileId?: string): ChromeProfile {
     if (profileId) return chromeProfilesService.getById(profileId);
-    return kind === 'video'
-      ? chromeProfilesService.requireProfileForLlm('video', 'muse')
-      : chromeProfilesService.requireProfileForLlm('image', 'muse');
+    const profiles =
+      kind === 'video'
+        ? chromeProfilesService.requireProfilesForLlm('video', 'muse')
+        : chromeProfilesService.requireProfilesForLlm('image', 'muse');
+    const { ready, resting } = splitRestingMuseProfiles(profiles, kind, msg => console.log(msg));
+    if (ready[0]) return ready[0];
+    throw new AppError(
+      `Every Muse profile is resting after a Muse ${kind} limit (the first is back at ${earliestRestEnd(resting)})`,
+      429,
+      'MUSE_ALL_RESTING',
+    );
   }
 
   private async runWithRetries(
@@ -176,7 +194,13 @@ export class MuseBrowserService {
         return response;
       } catch (err) {
         lastError = err;
+        restProfileOnMuseLimit(profile.id, profile.name, kind, err, log);
         if (isAppError(err) && err.code && FATAL_CODES.has(err.code)) throw err;
+        if (await waitIfOffline(err, log)) {
+          // The Internet was down, not Muse: this try does not count.
+          attempt -= 1;
+          continue;
+        }
         log(`[muse] ${profile.name}: ${kind} attempt ${attempt}/${maxAttempts} failed - ${errorText(err)}`);
         if (attempt < maxAttempts) {
           const serviceDown = isAppError(err) && err.code === 'MUSE_SERVICE_UNAVAILABLE';

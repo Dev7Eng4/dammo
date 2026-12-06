@@ -35,8 +35,13 @@ export interface AiVideoScenePrompt {
   path?: string;
   /** Relative path under workDir to the Flow image-to-video clip, e.g. videos/scene-001.mp4 */
   videoPath?: string;
-  /** What moves in this scene's clip (English), chosen per scene by the jp-psy-motion skill. */
+  /** What moves in this scene's clip (English): written by the scene LLM (clip schedule) or the jp-psy-motion skill. */
   motionPrompt?: string;
+  /**
+   * The scene LLM (or the scene-split skill) chose this scene for a clip under the clip schedule; the
+   * clip planner takes these first.
+   */
+  clip?: boolean;
   /**
    * Scenes this scene's clip covers, itself included (default 1). While the clip exists, the next
    * `clipSpan - 1` scenes' images are left out and the clip plays over their time too.
@@ -94,6 +99,11 @@ export interface GenerateAiVideoImagesInput {
   maxTranscriptSec?: number;
   /** Per-density max scene duration override (defaults 8 / 30 / 60). */
   densityMaxSceneSec?: AiSceneDensityMaxSec;
+  /**
+   * Cut scenes by the clip schedule of `ai_interleaved_video` (≤10 s in the first minute, then ≤8 / ≤12 / ≤15 s)
+   * instead of the density tiers.
+   */
+  clipSchedule?: boolean;
   /** Use the 2-step reference flow (character design + scene prompts). */
   useReferenceImage?: boolean;
   /**
@@ -106,6 +116,11 @@ export interface GenerateAiVideoImagesInput {
    * `mascot_scenes` template (instead of the niche / reference templates) and are checked to feature the mascot.
    */
   mascotProfile?: MascotProfile;
+  /**
+   * Set instead of `mascotProfile` when the channel's cluster gives the mascot a `host` / `rare` role
+   * (psy-clusters.ts): the reference flow designs a human cast and the mascot joins it as one listed character.
+   */
+  hostMascot?: { profile: MascotProfile; role: 'host' | 'rare'; channelNiche?: string };
   onLog?: (msg: string) => void;
   onProgress?: (progress: {
     density: AiVideoDensityLevel;

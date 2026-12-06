@@ -24,6 +24,10 @@ const EMPTY_SETTINGS: AppSettings = {
   verboseVideoLogs: true,
   aiScenePromptConcurrency: 1,
   metaTabsPerProfile: 3,
+  museImageProfiles: 5,
+  museImageTabsPerProfile: 3,
+  museVideoProfiles: 3,
+  museVideoTabsPerProfile: 2,
   seedingEmailDays: 5,
   seedingYoutubeDays: 3,
   removeGeminiWatermark: false,
@@ -35,6 +39,35 @@ const EMPTY_SETTINGS: AppSettings = {
 function clampMetaTabs(value: unknown, fallback: number): number {
   const parsed = Math.round(Number(value))
   return Number.isFinite(parsed) ? Math.min(5, Math.max(1, parsed)) : fallback
+}
+
+function clampRange(value: unknown, max: number, fallback: number): number {
+  const parsed = Math.round(Number(value))
+  return Number.isFinite(parsed) ? Math.min(max, Math.max(1, parsed)) : fallback
+}
+
+type MuseCountKey = 'museImageProfiles' | 'museImageTabsPerProfile' | 'museVideoProfiles' | 'museVideoTabsPerProfile'
+
+const MUSE_MEDIA: Array<{ media: 'image' | 'video'; profilesKey: MuseCountKey; tabsKey: MuseCountKey }> = [
+  { media: 'image', profilesKey: 'museImageProfiles', tabsKey: 'museImageTabsPerProfile' },
+  { media: 'video', profilesKey: 'museVideoProfiles', tabsKey: 'museVideoTabsPerProfile' },
+]
+
+/**
+ * Chrome RAM while Muse makes clips, measured on this app (12/2026): about 0.5 GB per open profile plus
+ * about 0.55 GB per window making a clip.
+ */
+function museVideoRamGb(profiles: number, tabs: number): string {
+  return (profiles * (0.5 + 0.55 * tabs)).toFixed(1)
+}
+
+function clampMuseCounts(source: Partial<AppSettings>): Pick<AppSettings, MuseCountKey> {
+  return {
+    museImageProfiles: clampRange(source.museImageProfiles, 20, EMPTY_SETTINGS.museImageProfiles),
+    museImageTabsPerProfile: clampRange(source.museImageTabsPerProfile, 5, EMPTY_SETTINGS.museImageTabsPerProfile),
+    museVideoProfiles: clampRange(source.museVideoProfiles, 20, EMPTY_SETTINGS.museVideoProfiles),
+    museVideoTabsPerProfile: clampRange(source.museVideoTabsPerProfile, 5, EMPTY_SETTINGS.museVideoTabsPerProfile),
+  }
 }
 
 function clampDays(value: unknown, fallback: number): number {
@@ -89,6 +122,7 @@ export function SettingsPage() {
     { id: 'voice', label: t('settings.tab.voice') },
     { id: 'video-ai', label: t('settings.tab.videoAi') },
     { id: 'chrome', label: t('settings.tab.chrome') },
+    { id: 'muse', label: t('settings.tab.muse') },
     { id: 'video', label: t('settings.tab.video') },
     { id: 'task-queue', label: t('settings.tab.taskQueue') },
     { id: 'seeding', label: t('settings.tab.seeding') },
@@ -111,6 +145,7 @@ export function SettingsPage() {
             Math.max(1, Math.round(Number(item.aiScenePromptConcurrency)) || 1),
           ),
           metaTabsPerProfile: clampMetaTabs(item.metaTabsPerProfile, EMPTY_SETTINGS.metaTabsPerProfile),
+          ...clampMuseCounts(item),
           seedingEmailDays: clampDays(item.seedingEmailDays, EMPTY_SETTINGS.seedingEmailDays),
           seedingYoutubeDays: clampDays(item.seedingYoutubeDays, EMPTY_SETTINGS.seedingYoutubeDays),
           removeGeminiWatermarkPrompt:
@@ -154,6 +189,7 @@ export function SettingsPage() {
           Math.max(1, Math.round(Number(settings.aiScenePromptConcurrency)) || 1),
         ),
         metaTabsPerProfile: clampMetaTabs(settings.metaTabsPerProfile, EMPTY_SETTINGS.metaTabsPerProfile),
+        ...clampMuseCounts(settings),
         seedingEmailDays: clampDays(settings.seedingEmailDays, EMPTY_SETTINGS.seedingEmailDays),
         seedingYoutubeDays: clampDays(
           settings.seedingYoutubeDays,
@@ -358,6 +394,73 @@ export function SettingsPage() {
                   }}
                 />
               </label>
+            </section>
+          ) : null}
+
+          {activeTab === 'muse' ? (
+            <section className="space-y-3">
+              <p className="text-sm text-muted-foreground">{t('settings.muse.hint')}</p>
+              {MUSE_MEDIA.map(({ media, profilesKey, tabsKey }) => {
+                const profiles = clampRange(settings[profilesKey], 20, 1)
+                const tabs = clampRange(settings[tabsKey], 5, 1)
+                return (
+                  <div
+                    key={media}
+                    className="space-y-3 rounded-lg border border-border bg-surface-elevated/50 px-4 py-3"
+                  >
+                    <div>
+                      <h3 className="text-sm font-semibold text-foreground">{t(`settings.muse.${media}.title`)}</h3>
+                      <p className="mt-0.5 text-xs text-muted-foreground">{t(`settings.muse.${media}.desc`)}</p>
+                    </div>
+                    <div className="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label className="block space-y-1.5">
+                        <span className="text-xs font-medium text-foreground">{t('settings.muse.profiles')}</span>
+                        <Input
+                          id={`muse-${media}-profiles`}
+                          type="number"
+                          min={1}
+                          max={20}
+                          className="h-10"
+                          disabled={saving}
+                          value={settings[profilesKey]}
+                          onChange={(e) => {
+                            const parsed = Number(e.target.value)
+                            setSettings((prev) => ({
+                              ...prev,
+                              [profilesKey]: Number.isFinite(parsed) ? parsed : prev[profilesKey],
+                            }))
+                          }}
+                        />
+                      </label>
+                      <label className="block space-y-1.5">
+                        <span className="text-xs font-medium text-foreground">{t('settings.muse.tabs')}</span>
+                        <Input
+                          id={`muse-${media}-tabs`}
+                          type="number"
+                          min={1}
+                          max={5}
+                          className="h-10"
+                          disabled={saving}
+                          value={settings[tabsKey]}
+                          onChange={(e) => {
+                            const parsed = Number(e.target.value)
+                            setSettings((prev) => ({
+                              ...prev,
+                              [tabsKey]: Number.isFinite(parsed) ? parsed : prev[tabsKey],
+                            }))
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {t('settings.muse.total', { count: profiles * tabs, profiles, tabs })}
+                      {media === 'video'
+                        ? ` ${t('settings.muse.ramEstimate', { gb: museVideoRamGb(profiles, tabs) })}`
+                        : null}
+                    </p>
+                  </div>
+                )
+              })}
             </section>
           ) : null}
 

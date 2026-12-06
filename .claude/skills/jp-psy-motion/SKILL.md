@@ -65,6 +65,8 @@ Báo trước cho người dùng nếu:
 ### 2. Chọn khung
 Số clip theo dòng "Nên làm khoảng N clip" của `info`: 2–3 ở hook, rồi khoảng 1 clip mỗi 45 giây tới mốc `--until`, tối đa 15. Ít hơn cũng được khi không có khung hợp. Không vượt 15 nếu người dùng chưa đồng ý.
 
+**Kênh kiểu "1 phút đầu toàn clip, rồi thưa dần"** (`ai_interleaved_video`): app đã có lịch riêng (`ai-video-clip-schedule.ts`), tab "Ảnh → video" chọn sẵn theo lịch đó. Lịch: 0–1 phút toàn clip 8–10 giây nối nhau; 1–3 phút khoảng 1 clip mỗi 20–30 giây ở khoảnh khắc có cảm xúc; 3 phút – giữa video 1 clip mỗi 45–90 giây, ưu tiên đầu chương; nửa sau chỉ ở đầu chương. Khoảng 20–25 clip, 150–210 credit một video 17–28 phút. Với kênh này, skill chỉ dùng để **thay lựa chọn tự động bằng lựa chọn theo nội dung**: theo đúng lịch trên (không theo giới hạn 15 clip và `--until 50%`), mỗi clip 8–10 giây, rồi viết `motion` riêng.
+
 **Nên chọn**, theo thứ tự ưu tiên:
 1. **Hook (0–30 giây):** cảnh đầu gần như luôn chọn; thêm cảnh đúng lúc lời nêu câu hỏi hay lời hứa của video.
 2. **Khoảnh khắc có hành động hay cảm xúc** đúng với lời: nhận ra, ngạc nhiên, nhẹ nhõm, khóc, mỉm cười, thở dài.

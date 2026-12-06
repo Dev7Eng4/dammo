@@ -40,6 +40,50 @@ const SOURCE_COPY_QUOTES = 5;
 const LENGTH_MIN_RATIO = 0.75;
 const LENGTH_MAX_RATIO = 1.35;
 
+/**
+ * A line holding only （間） marks a beat: the narration holds a longer silence there (a turn in the
+ * story, a line that should land). It is not spoken and has no caption.
+ */
+export const BEAT_MARK = '（間）';
+const BEAT_LINE = /^[（(]\s*間\s*[）)]$/;
+export function isBeatMark(sentence: string): boolean {
+  return BEAT_LINE.test(sentence.trim());
+}
+/** Beats per chapter: more and the pauses stop meaning anything. */
+const MAX_BEATS_PER_CHAPTER = 3;
+
+/** About 30 seconds of narration at ~300 characters a minute. */
+export const HOOK_CHARS = 160;
+/**
+ * Openers that make the first 30 seconds sound like an AI or a TV announcer: greetings, announcing the
+ * topic instead of showing it, hedged appeals to "many people", stock proverbs about ageing.
+ */
+const HOOK_CLICHES: { label: string; pattern: RegExp }[] = [
+  { label: '挨拶', pattern: /^(こんにちは|こんばんは|はじめまして|皆さん|みなさん|皆様)/ },
+  { label: '今回は／この動画では', pattern: /(今回は|この動画では|本日は|今日の動画)/ },
+  { label: '〜についてお話し／ご紹介／解説します', pattern: /(について|を)(詳しく)?(お話し|お伝え|ご紹介|紹介|解説)(して)?(いき)?(ます|しましょう|したいと思います)/ },
+  { label: '〜という方も多いのではないでしょうか', pattern: /(方|人)(も|は)(多い|少なくない)の(では|じゃ)ないでしょうか/ },
+  { label: '誰しも一度は', pattern: /誰(しも|でも)一度は/ },
+  { label: '〜と言われています', pattern: /と言われています/ },
+  { label: 'ぜひ最後まで', pattern: /(ぜひ|是非)最後まで/ },
+  { label: '年を重ねると〜ものです', pattern: /(年を|年齢を)重ね(ると|るにつれ).*ものです/ },
+];
+
+/** Hedges and lecture endings that pile up in AI prose; each is fine once per chapter. */
+const AI_PHRASES: { label: string; pattern: RegExp; max: number }[] = [
+  { label: '〜ではないでしょうか', pattern: /ではないでしょうか/g, max: 1 },
+  { label: '〜と言えるでしょう', pattern: /と言えるでしょう/g, max: 1 },
+  { label: '大切なのは／大事なのは', pattern: /(大切|大事|重要)なのは/g, max: 1 },
+  { label: '〜ことが大切です', pattern: /ことが(大切|大事|重要)です/g, max: 1 },
+  { label: '文頭の「実は」', pattern: /(^|\n)実は/g, max: 1 },
+  { label: '文頭の「つまり」', pattern: /(^|\n)つまり/g, max: 1 },
+];
+
+/** Rhythm: enough sentences to judge, and how even their lengths may be before it reads as a drone. */
+const RHYTHM_MIN_SENTENCES = 8;
+const RHYTHM_MIN_SPREAD = 0.25;
+const SHORT_LINE_CHARS = 15;
+
 function count(text: string, pattern: RegExp): number {
   return text.match(pattern)?.length ?? 0;
 }
@@ -86,10 +130,73 @@ export interface ChapterCheckInput {
   source?: string;
 }
 
+/** Sentences spoken in roughly the first 30 seconds of the video (beats skipped). */
+export function hookSentences(firstChapter: string[]): string[] {
+  const out: string[] = [];
+  let chars = 0;
+  for (const sentence of firstChapter) {
+    if (isBeatMark(sentence)) continue;
+    if (chars >= HOOK_CHARS) break;
+    out.push(sentence);
+    chars += sentence.length;
+  }
+  return out;
+}
+
+/** Stock openers in the first 30 seconds. */
+export function hookProblems(firstChapter: string[]): string[] {
+  const hook = hookSentences(firstChapter);
+  const found = HOOK_CLICHES.flatMap(({ label, pattern }) => {
+    const hit = hook.find(sentence => pattern.test(sentence));
+    return hit ? [`「${label}」（${hit.slice(0, 24)}…）`] : [];
+  });
+  return found.length
+    ? [
+        `冒頭30秒に決まり文句や前置きがある: ${found.join('')}。前置きを削り、最初の文を視聴者が思い当たる具体的な場面か人物のセリフにして、この動画でわかることを短く約束する`,
+      ]
+    : [];
+}
+
+/** AI-sounding hedges over their per-chapter limit, and a drone of same-length sentences. */
+export function rhythmProblems(spoken: string[]): string[] {
+  const problems: string[] = [];
+  const lined = spoken.join('\n');
+  for (const { label, pattern, max } of AI_PHRASES) {
+    const n = count(lined, pattern);
+    if (n > max) problems.push(`「${label}」が${n}回ある（${max}回まで）。言い切るか、場面で見せる`);
+  }
+  if (spoken.length >= RHYTHM_MIN_SENTENCES) {
+    const lengths = spoken.map(sentence => sentence.length);
+    const mean = lengths.reduce((a, b) => a + b, 0) / lengths.length;
+    const spread = Math.sqrt(lengths.reduce((a, b) => a + (b - mean) ** 2, 0) / lengths.length) / mean;
+    const short = lengths.filter(n => n <= SHORT_LINE_CHARS).length;
+    if (spread < RHYTHM_MIN_SPREAD || short === 0) {
+      problems.push(
+        '文の長さがそろいすぎて単調に聞こえる。15字以内の短い一文（気づき・セリフ・言い切り）を混ぜ、説明の長い文と交互にする',
+      );
+    }
+  }
+  return problems;
+}
+
+/** （間） lines: not too many, never two in a row, never opening a chapter. */
+export function beatProblems(sentences: string[]): string[] {
+  const problems: string[] = [];
+  const beats = sentences.filter(isBeatMark).length;
+  if (beats > MAX_BEATS_PER_CHAPTER) problems.push(`（間）が${beats}つある（1章に${MAX_BEATS_PER_CHAPTER}つまで）`);
+  if (sentences.length && isBeatMark(sentences[0]!)) problems.push('章の最初に（間）がある。間は文のあとに置く');
+  if (sentences.some((s, i) => i > 0 && isBeatMark(s) && isBeatMark(sentences[i - 1]!))) problems.push('（間）が2行続いている');
+  return problems;
+}
+
 /** Problems in Japanese, ready to send back to the LLM. Empty when the chapter passes. */
-export function chapterProblems({ sentences, previous, targetChars, source }: ChapterCheckInput): string[] {
+export function chapterProblems({ sentences: lines, previous: previousLines, targetChars, source }: ChapterCheckInput): string[] {
+  const sentences = lines.filter(line => !isBeatMark(line));
+  const previous = previousLines.map(chapter => chapter.filter(line => !isBeatMark(line)));
   const text = sentences.join('');
   const problems: string[] = [];
+  if (previous.length === 0) problems.push(...hookProblems(sentences));
+  problems.push(...rhythmProblems(sentences), ...beatProblems(lines));
 
   const copied = source ? sourceCopiedSentences(sentences, source) : [];
   if (copied.length) {
@@ -117,7 +224,7 @@ export function chapterProblems({ sentences, previous, targetChars, source }: Ch
     problems.push(`前に書いた文や例とほぼ同じ文がある: ${repeats.slice(0, 3).map(s => `「${s}」`).join('')}`);
   }
 
-  const opensWithQuestion = (chapter: string[]) => QUESTION_OPENING.test(chapter[0] ?? '');
+  const opensWithQuestion = (chapter: string[]) => QUESTION_OPENING.test(chapter.find(line => !isBeatMark(line)) ?? '');
   if (opensWithQuestion(sentences) && previous.filter(opensWithQuestion).length >= MAX_QUESTION_OPENINGS) {
     problems.push(`「〜ありませんか」で始まる章がすでに${MAX_QUESTION_OPENINGS}つある。別の入り方にする`);
   }
@@ -136,6 +243,6 @@ export function chapterFixPrompt(chapterNumber: number, problems: string[]): str
     ...problems.map(problem => `- ${problem}`),
     '',
     '内容と流れは保ったまま、問題を直して第' + chapterNumber + '章の全文を書き直してください。',
-    '出力はテキストのコードブロック1つだけ。1行に1文。説明文は不要。',
+    `出力はテキストのコードブロック1つだけ。1行に1文。間を置く行は「${BEAT_MARK}」だけにする。説明文は不要。`,
   ].join('\n');
 }

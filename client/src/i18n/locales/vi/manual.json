@@ -207,7 +207,7 @@
     "modes": {
       "intro": "Chỉ intro ({{sec}}s đầu)",
       "full": "Toàn bộ cảnh",
-      "interleaved": "Intro + 1 clip mỗi {{min}}–{{max}} phút",
+      "interleaved": "1 phút đầu toàn clip, rồi thưa dần",
       "scenes": "Tự chọn cảnh"
     },
     "channelImages": "Kênh này đang để kiểu video từ ảnh — chọn intro hoặc toàn bộ nếu muốn có chuyển động.",
@@ -216,6 +216,8 @@
     "working": "Đang tạo clip…",
     "summary": "{{targets}} cảnh được chọn, {{done}} đã có clip · cả dự án: {{clips}}/{{total}} cảnh là video",
     "frozen": "{{count}} cảnh dài hơn {{clip}}s: clip chỉ dài {{clip}}s nên phần còn lại đứng hình ở khung cuối (tổng ~{{sec}}s). Với kiểu toàn bộ là video, nên dùng mật độ scene cao (cảnh ngắn) khi tạo scene.",
+    "covers": "clip gộp thêm {{count}} cảnh sau ({{sec}}s)",
+    "llmPick": "LLM chọn làm clip",
     "badgeClip": "Clip",
     "badgeImage": "Ảnh",
     "remove": "Bỏ clip",

@@ -24,7 +24,20 @@ import { loadTranscriptCuesFromSrt } from '../modules/video-production/shared/ai
 import { tryParseAiVideoSceneResponse } from '../modules/video-production/shared/ai-video/ai-video-scene-response.js';
 import { buildAiScenePromptsFile, findOverlappingScenes } from '../modules/video-production/shared/ai-video/ai-video-scene-prompts-store.js';
 import { FALLBACK_MASCOT_PROFILE, findMascotScenePromptIssue } from '../modules/video-production/shared/ai-video/ai-video-mascot-profile.js';
-import { resolveChannelMascotImagePath } from '../modules/video-production/shared/ai-video/ai-video-channel-mascots.js';
+import { CHANNEL_MASCOT_CHARACTER_ID, resolveChannelMascotImagePath } from '../modules/video-production/shared/ai-video/ai-video-channel-mascots.js';
+import { clusterVisualPlan, MASCOT_ROLE_MAX_SHARE } from '../modules/brains/psy-clusters.js';
+import {
+  findHostMascotShareIssue,
+  hostMascotCharacter,
+  resolveChannelMascotRole,
+  withHostMascotCharacter,
+} from '../modules/video-production/shared/ai-video/ai-video-mascot-role.js';
+import {
+  CLIP_SCHEDULE_INTRO_SEC,
+  CLIP_SCHEDULE_MAX_CLIP_SEC,
+  CLIP_SCHEDULE_MIN_CLIP_SEC,
+  clipScheduleMidSec as clipScheduleMid,
+} from '../modules/video-production/shared/ai-video/ai-video-clip-schedule.js';
 import {
   AI_SCENE_PROMPTS_FILENAME,
   AI_SLIDES_DIRNAME,
@@ -108,7 +121,31 @@ const boundaryMark = (cue: TranscriptCue) => (endsSentence(cue) ? ' ●' : CLAUS
 const CLIP_INTRO_SEC = Number(argv.find(arg => arg.startsWith('--clip-intro='))?.split('=')[1]) || 0;
 const CLIP_INTRO_PACE = { untilSec: CLIP_INTRO_SEC, min: 5, max: 10, label: `clip mở đầu (0–${CLIP_INTRO_SEC} giây)` } as const;
 
+/**
+ * Channels of type `ai_interleaved_video` follow the app's clip schedule (ai-video-clip-schedule.ts):
+ * the first minute is all clips of 8–10 s (one scene = one clip), then 3–8 s until 3 min, 4–12 s until
+ * the midpoint, 5–15 s after it. Set by useClipSchedule once the video's length is known.
+ */
+let clipScheduleMidSec: number | null = null;
+
+function useClipSchedule(ref: VideoRef, totalSec: number): void {
+  clipScheduleMidSec = ref.channel.reupAudioVideoType === 'ai_interleaved_video' ? clipScheduleMid(totalSec) : null;
+}
+
+function scheduleBand(startSec: number, midSec: number) {
+  if (startSec < CLIP_SCHEDULE_INTRO_SEC) {
+    return { min: CLIP_SCHEDULE_MIN_CLIP_SEC, max: CLIP_SCHEDULE_MAX_CLIP_SEC, label: 'clip 0–1 phút (mỗi cảnh là một clip 8–10 giây)' };
+  }
+  if (startSec < 180) return { min: 3, max: 8, label: '1–3 phút' };
+  if (startSec < midSec) return { min: 4, max: 12, label: '3 phút – giữa video' };
+  return { min: 5, max: 15, label: 'nửa sau' };
+}
+
+/** Seconds from which a `hold` scene may run long (never inside the clip intro). */
+const holdFromSec = () => Math.max(30, CLIP_INTRO_SEC, clipScheduleMidSec !== null ? CLIP_SCHEDULE_INTRO_SEC : 0);
+
 function band(startSec: number) {
+  if (clipScheduleMidSec !== null) return scheduleBand(startSec, clipScheduleMidSec);
   if (startSec < CLIP_INTRO_SEC) return CLIP_INTRO_PACE;
   return PACE.find(entry => startSec < entry.untilSec)!;
 }
@@ -136,6 +173,8 @@ interface Flow {
   blocks: Array<{ name: string; text: string; required: boolean }>;
   forbidden: string[];
   characters: Array<{ id: string; name?: string; description?: string }>;
+  /** Reference flow where the channel mascot is in the cast as host / rare guest (cluster plan). */
+  hostRole?: 'host' | 'rare';
 }
 
 const TRANSCRIPT_PLACEHOLDER = '(transcript: xem cues.txt, đã đánh số từng câu)';
@@ -153,9 +192,12 @@ async function resolveFlow(ref: VideoRef): Promise<Flow> {
   let key = flowSet?.mode === 'plain' ? flowSet.stepKeys[0]! : VIDEO_IMAGE_PROMPT_KEY;
   let args: unknown[] = [TRANSCRIPT_PLACEHOLDER, style, niche, DURATION_PLACEHOLDER];
   let characters: Flow['characters'] = [];
+  let hostRole: Flow['hostRole'];
   const extraBlocks: Flow['blocks'] = [];
 
-  if (mascotImage) {
+  // Cluster plan (psy-clusters.ts): host / rare mascot channels use the reference flow with the mascot in the cast.
+  const mascotRole = mascotImage ? resolveChannelMascotRole(ref.channel.id) : 'lead';
+  if (mascotImage && mascotRole === 'lead') {
     mode = 'mascot';
     key = MASCOT_SCENES_PROMPT_KEY;
     const stored = readJson(path.join(youtubeChannelDir(ref.channel.id), 'mascot-profile.json'));
@@ -167,13 +209,25 @@ async function resolveFlow(ref: VideoRef): Promise<Flow> {
       { name: 'MASCOT', text: profile.identityPhrase, required: false },
       { name: 'STYLE', text: `${styleText}, single illustration, one scene, no text, no character sheet, no multiple poses of the same character`, required: true },
     );
-  } else if (destination.useReferenceImage) {
+  } else if (destination.useReferenceImage || mascotImage) {
     mode = 'reference';
-    key = flowSet?.mode === 'reference' ? flowSet.stepKeys[1]! : VIDEO_IMAGE_WITH_REFERENCE_PROMPT_KEY;
+    const referenceFlow = promptsRepository.findImageSceneFlow(destination.niche, true);
+    key = referenceFlow?.mode === 'reference' ? referenceFlow.stepKeys[1]! : VIDEO_IMAGE_WITH_REFERENCE_PROMPT_KEY;
     const stored = readJson(path.join(ref.dir, CHARACTER_REFERENCES_FILENAME));
     const list: any[] = Array.isArray(stored) ? stored : (stored?.characters ?? []);
     characters = list.filter(item => typeof item?.id === 'string').map(item => ({ id: item.id, name: item.name, description: item.description }));
-    if (characters.length === 0) fail(`Kênh dùng ảnh tham chiếu nhưng video chưa có ${CHARACTER_REFERENCES_FILENAME}: tạo video bằng app trước.`);
+    if (mascotImage && mascotRole !== 'lead') {
+      // Videos made before the cluster plan have no mascot in their cast: add it the way the app does.
+      const stored = readJson(path.join(youtubeChannelDir(ref.channel.id), 'mascot-profile.json'));
+      const profile = stored?.profile?.identityPhrase ? stored.profile : FALLBACK_MASCOT_PROFILE;
+      const mascot = hostMascotCharacter(profile, mascotRole, destination.niche);
+      characters = withHostMascotCharacter(characters as any, mascot).map(item => ({ id: item.id, name: item.name, description: item.description }));
+      extraBlocks.push({ name: 'MASCOT', text: profile.identityPhrase, required: false });
+      hostRole = mascotRole;
+    }
+    if (characters.filter(item => item.id !== CHANNEL_MASCOT_CHARACTER_ID).length === 0) {
+      fail(`Kênh dùng ảnh tham chiếu${mascotImage ? ' (mascot chỉ dẫn chuyện theo cụm)' : ''} nhưng video chưa có ${CHARACTER_REFERENCES_FILENAME}: tạo nhân vật bằng app trước.`);
+    }
     args = [...args, JSON.stringify(characters)];
   }
 
@@ -185,7 +239,8 @@ async function resolveFlow(ref: VideoRef): Promise<Flow> {
     .split(/[,.]/)
     .map(word => word.trim().toLowerCase())
     .filter(word => /^[a-z0-9][a-z0-9 -]*$/.test(word));
-  return { mode, key, setName: mascotImage ? 'mascot' : (flowSet?.setName ?? 'default'), rules, blocks, forbidden, characters };
+  const setName = mascotImage ? (mascotRole === 'lead' ? 'mascot' : `mascot-${mascotRole}`) : (flowSet?.setName ?? 'default');
+  return { mode, key, setName, rules, blocks, forbidden, characters, ...(hostRole ? { hostRole } : {}) };
 }
 
 // ---------- plan ----------
@@ -197,6 +252,10 @@ interface PlanScene {
   hold?: boolean;
   beat?: string;
   references?: string[];
+  /** Clip schedule channels: this scene becomes a clip (the app's planner takes it first). */
+  clip?: boolean;
+  /** English motion for the scene's clip; implies `clip`. */
+  motion?: string;
 }
 
 function workDir(ref: VideoRef) {
@@ -294,10 +353,20 @@ function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: 
     const banned = flow.forbidden.find(word => new RegExp(`\\b${word.replace(/[-]/g, '\\-')}\\b`, 'i').test(part));
     if (banned) errors.push(`${at(index)}: phần cảnh dùng từ cấm "${banned}"`);
     const mascotBlock = flow.blocks.find(block => block.name === 'MASCOT');
-    if (mascotBlock && prompt.includes(mascotBlock.text) && !prompt.startsWith(mascotBlock.text)) errors.push(`${at(index)}: cảnh có mascot phải BẮT ĐẦU bằng {{MASCOT}}`);
+    if (flow.mode === 'mascot' && mascotBlock && prompt.includes(mascotBlock.text) && !prompt.startsWith(mascotBlock.text)) errors.push(`${at(index)}: cảnh có mascot phải BẮT ĐẦU bằng {{MASCOT}}`);
     if (mascotBlock && prompt.split(mascotBlock.text).length > 2) errors.push(`${at(index)}: mascot xuất hiện 2 lần trong một cảnh`);
     if (part.length < 120) warnings.push(`${at(index)}: phần mô tả cảnh ngắn (${part.length} ký tự), dễ ra ảnh chung chung`);
     const entry: AiVideoScenePrompt = { prompt, startTime, endTime };
+    // Clip mark (clip schedule): the planner takes marked scenes first and the clip uses this motion.
+    const motion = scene.motion?.replace(/\s+/g, ' ').trim() ?? '';
+    if (scene.clip || motion) {
+      entry.clip = true;
+      if (motion) entry.motionPrompt = motion;
+      else warnings.push(`${at(index)}: "clip" nhưng thiếu "motion": clip sẽ dùng chuyển động chung chung`);
+      if (motion && (motion.length < 25 || motion.length > 400)) warnings.push(`${at(index)}: "motion" nên dài 25–400 ký tự`);
+      if (/[぀-ヿ㐀-鿿]|[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(motion)) errors.push(`${at(index)}: "motion" phải viết tiếng Anh`);
+      if (/\b(?:zoom|pan|camera|dolly)\b/i.test(motion)) warnings.push(`${at(index)}: "motion" nhắc máy quay, app đã tự lo phần máy quay`);
+    }
     if (flow.mode === 'reference') {
       // [] is valid (the channel rule: "no listed character in the scene → references []"); the key itself is required.
       if (!Array.isArray(scene.references)) errors.push(`${at(index)}: luồng tham chiếu cần "references" (id nhân vật: ${[...characterIds].join(', ')}, hoặc [] khi cảnh không có ai trong danh sách)`);
@@ -313,6 +382,16 @@ function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: 
     const images = scenes.filter(scene => scene.type !== 'title');
     const bare = images.filter(scene => !scene.references?.length).length;
     if (images.length && bare / images.length > 0.4) warnings.push(`${bare}/${images.length} cảnh không có nhân vật tham chiếu: nhân vật chính dễ lệch mặt giữa các cảnh`);
+    if (flow.hostRole) {
+      const issue = findHostMascotShareIssue(scenes, flow.hostRole);
+      if (issue) errors.push(`mascot ${flow.hostRole === 'host' ? 'dẫn chuyện' : 'khách mời'}: ${issue}`);
+      const mascotBlock = flow.blocks.find(block => block.name === 'MASCOT');
+      scenes.forEach((scene, index) => {
+        if (scene.references?.includes(CHANNEL_MASCOT_CHARACTER_ID) && mascotBlock && !scene.prompt.includes(mascotBlock.text)) {
+          warnings.push(`${at(index)}: có "mascot" trong references nhưng prompt không có {{MASCOT}}`);
+        }
+      });
+    }
   }
 
   // The app's own parser must accept the result exactly as the LLM path would.
@@ -361,7 +440,7 @@ function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: 
     const where = `${at(index)} (${clock(entry.startSec)}, ${r1(entry.shownSec)}s)`;
     if (entry.shownSec < HARD_MIN_SEC) errors.push(`${where}: quá ngắn, gộp với câu bên cạnh`);
     else if (entry.shownSec < rule.min) warnings.push(`${where}: ngắn hơn ${rule.min}s của đoạn ${rule.label}`);
-    const max = scene.hold && entry.startSec >= Math.max(30, CLIP_INTRO_SEC) ? HOLD_MAX_SEC : rule.max;
+    const max = scene.hold && entry.startSec >= holdFromSec() ? HOLD_MAX_SEC : rule.max;
     if (entry.shownSec > max) {
       if (single) warnings.push(`${where}: một câu dài hơn ${max}s, không cắt giữa câu được; cân nhắc viết lại câu ngắn hơn`);
       else errors.push(`${where}: dài hơn ${max}s cho đoạn ${rule.label}${scene.hold ? ' (kể cả hold)' : ''}, tách thành 2–3 ảnh`);
@@ -420,6 +499,42 @@ async function scan() {
   }
 }
 
+/** Silence after a narration line (seconds on screen) long enough to be a beat or a chapter break. */
+const BEAT_GAP_SEC = 1.6;
+
+/**
+ * The remake outline (remake/remake-*.json, newest) planned what is on screen per chapter: setting, who,
+ * mood and the moment to hold. Written next to cues.txt so the scene plan follows the story's beats.
+ */
+function writeVisualBeats(videoDir: string, out: string): string | null {
+  const remakeDir = path.join(videoDir, 'remake');
+  const latest = fs.existsSync(remakeDir)
+    ? fs.readdirSync(remakeDir).filter(name => /^remake-.*\.json$/.test(name)).sort().at(-1)
+    : undefined;
+  const outline = latest ? readJson(path.join(remakeDir, latest))?.outline : null;
+  const target = path.join(out, 'beats.md');
+  if (!outline?.chapters?.length) {
+    if (fs.existsSync(target)) fs.unlinkSync(target);
+    return null;
+  }
+  const chapters = (outline.chapters as Array<{ heading?: string; visual?: string }>).map(
+    (chapter, index) => `## ${index + 1}. ${chapter.heading ?? ''}\n${chapter.visual?.trim() || '(dàn ý không ghi phân cảnh hình)'}`,
+  );
+  fs.writeFileSync(
+    target,
+    [
+      `# Phân cảnh hình từ dàn ý remake (${latest})`,
+      outline.hook ? `Hook 30 giây: ${outline.hook}` : '',
+      outline.story ? `Nhân vật xuyên suốt: ${outline.story}` : '',
+      '',
+      ...chapters,
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+  return target;
+}
+
 async function info() {
   const ref = resolveVideo(target);
   const subtitle = subtitlePath(ref.dir);
@@ -428,6 +543,7 @@ async function info() {
   const speed = audioSpeed(ref);
   const flow = await resolveFlow(ref);
   const chapters = chapterStarts(ref.dir, cues);
+  useClipSchedule(ref, srtTimestampToMs(cues.at(-1)!.endTime) / 1000 / speed);
   const out = workDir(ref);
   fs.mkdirSync(out, { recursive: true });
 
@@ -437,17 +553,33 @@ async function info() {
     if (chapter) lines.push(`=== CHƯƠNG: ${chapter} ===`);
     const start = srtTimestampToMs(cue.startTime) / 1000 / speed;
     const length = (srtTimestampToMs(cue.endTime) - srtTimestampToMs(cue.startTime)) / 1000 / speed;
-    lines.push(`#${index + 1} ${clock(start)} (${r1(length)}s) ${cue.text.replace(/\s+/g, ' ').trim()}${boundaryMark(cue)}`);
+    // A long silence after a line is a beat the script asked for (（間）) or a chapter break: a natural cut or hold.
+    const next = cues[index + 1];
+    const gap = next ? (srtTimestampToMs(next.startTime) - srtTimestampToMs(cue.endTime)) / 1000 / speed : 0;
+    lines.push(`#${index + 1} ${clock(start)} (${r1(length)}s) ${cue.text.replace(/\s+/g, ' ').trim()}${boundaryMark(cue)}${gap >= BEAT_GAP_SEC ? ` ⏸${r1(gap)}s` : ''}`);
   });
   fs.writeFileSync(path.join(out, 'cues.txt'), `${lines.join('\n')}\n`, 'utf8');
+  const beatsFile = writeVisualBeats(ref.dir, out);
 
   const blockList = flow.blocks.map(block => `- \`{{${block.name}}}\`${block.required ? ' (bắt buộc ở mọi cảnh ảnh)' : ' (khi cảnh có nhân vật này)'} = "${block.text}"`).join('\n');
-  const characterList = flow.characters.map(item => `- \`${item.id}\`: ${item.name ?? ''} ${item.description ? `— ${item.description.slice(0, 160)}` : ''}`).join('\n');
+  const characterList = flow.characters
+    .map(item => `- \`${item.id}\`: ${item.name ?? ''} ${item.description ? `— ${item.id === CHANNEL_MASCOT_CHARACTER_ID ? item.description : item.description.slice(0, 160)}` : ''}`)
+    .join('\n');
+  const plan = clusterVisualPlan(ref.channel.niche);
+  const planText = plan
+    ? [
+        `\nKế hoạch hình của cụm ${plan.cluster}: hình chính là **${plan.lead === 'people' ? 'người (anime, có mặt thật)' : 'mascot'}**, mascot vai **${plan.mascotRole}**${plan.mascotRole === 'lead' ? '' : ` (tối đa ${Math.round(MASCOT_ROLE_MAX_SHARE[plan.mascotRole] * 100)}% cảnh)`}.`,
+        `- Người: ${plan.people}`,
+        `- Mascot: ${plan.mascot}`,
+        `- Vì sao: ${plan.why}`,
+      ].join('\n')
+    : '';
   fs.writeFileSync(
     path.join(out, 'rules.md'),
     [
       `# Luật hình của kênh ${ref.channel.name}`,
       `Luồng: ${flow.mode} · prompt \`${flow.key}\` (bộ "${flow.setName}")`,
+      planText,
       flow.blocks.length ? `\nKhối cố định (viết placeholder, CLI tự thay nguyên văn):\n${blockList}` : '\nKhông có khối cố định: tự viết đủ prompt theo luật dưới.',
       flow.forbidden.length ? `\nTừ cấm trong phần cảnh: ${flow.forbidden.join(', ')}` : '',
       characterList ? `\nNhân vật tham chiếu (mỗi cảnh ảnh phải có "references"):\n${characterList}` : '',
@@ -460,6 +592,11 @@ async function info() {
 
   const current = readJson(path.join(ref.dir, AI_SCENE_PROMPTS_FILENAME))?.scenes ?? [];
   const totalSec = (srtTimestampToMs(cues.at(-1)!.endTime) / 1000) / speed;
+  if (clipScheduleMidSec !== null) {
+    console.log(
+      `Kênh kiểu "Intro + clip xen kẽ": 0–1 phút mỗi cảnh 8–10 giây (mỗi cảnh một clip) · 1–3 phút 3–8 giây · 3 phút – ${clock(clipScheduleMidSec)} 4–12 giây · sau đó 5–15 giây`,
+    );
+  }
   const stats = paceStats(onScreen(current, speed));
   const state = readJson(path.join(ref.dir, STATE_FILE));
   console.log(`Video ${ref.videoId} · ${ref.channel.name} · ${ref.status} · "${ref.title}"`);
@@ -467,12 +604,16 @@ async function info() {
   console.log(`Luồng hình: ${flow.mode} (${flow.key}) · ${flow.blocks.length} khối cố định · ${flow.forbidden.length} từ cấm${flow.characters.length ? ` · ${flow.characters.length} nhân vật` : ''}`);
   console.log(`Cảnh hiện tại: ${stats.scenes} · trung vị ${stats.median}s · p90 ${stats.p90}s · thân bài ${stats.bodyMedian}s · ${stats.over12}% >12s · dài nhất ${stats.longest}s`);
   const span = (from: number, to: number) => Math.max(0, Math.min(totalSec, to) - from);
-  const estimate = Math.round(span(0, 30) / 4 + span(30, 180) / 5.5 + span(180, 600) / 8 + span(600, Infinity) / 10);
+  const estimate =
+    clipScheduleMidSec !== null
+      ? Math.round(span(0, 60) / 9 + span(60, 180) / 5.5 + span(180, clipScheduleMidSec) / 8 + span(clipScheduleMidSec, Infinity) / 10)
+      : Math.round(span(0, 30) / 4 + span(30, 180) / 5.5 + span(180, 600) / 8 + span(600, Infinity) / 10);
   console.log(`Ước lượng theo luật nhịp: khoảng ${estimate} cảnh (±20%)`);
   if (state) console.log(`Skill đã chạy: ${state.status} lúc ${state.appliedAt}${state.drawnAt ? `, vẽ lúc ${state.drawnAt}` : ''}`);
   if (!PRODUCTION.has(ref.status)) console.log(`CHÚ Ý: trạng thái ${ref.status}, server chỉ vẽ ảnh cho video Prepared/Created.`);
   console.log(`Đã ghi: ${path.join(out, 'cues.txt')}`);
   console.log(`        ${path.join(out, 'rules.md')}`);
+  if (beatsFile) console.log(`        ${beatsFile} (phân cảnh hình của dàn ý remake)`);
   console.log(`Viết kế hoạch vào: ${path.join(out, 'plan.json')}`);
 }
 
@@ -482,7 +623,9 @@ async function check(partial = false): Promise<{ ref: VideoRef; result: CheckRes
   if (!subtitle) fail('Video chưa có transcript.');
   const cues = await loadTranscriptCuesFromSrt(subtitle!);
   const flow = await resolveFlow(ref);
-  const result = checkPlan(loadPlan(ref, extra), cues, flow, audioSpeed(ref), partial);
+  const speed = audioSpeed(ref);
+  useClipSchedule(ref, srtTimestampToMs(cues.at(-1)!.endTime) / 1000 / speed);
+  const result = checkPlan(loadPlan(ref, extra), cues, flow, speed, partial);
   if (partial) console.log(`(kiểm một phần: tới câu ${loadPlan(ref, extra).at(-1)?.to}/${cues.length}, cảnh cuối chưa tính độ dài)`);
   else writeJson(path.join(workDir(ref), 'check.json'), { checkedAt: new Date().toISOString(), passed: result.passed, errors: result.errors, warnings: result.warnings, stats: result.stats, hash: planHash(result.scenes) });
   const s = result.stats;

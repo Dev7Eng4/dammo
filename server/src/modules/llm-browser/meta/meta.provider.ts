@@ -551,6 +551,117 @@ async function extractFirstAssistantImage(
   );
 }
 
+/** Default wait for a Meta video clip (Meta takes a few minutes). */
+const META_VIDEO_DEFAULT_TIMEOUT_MS = 10 * 60_000;
+/** The clip's src must read the same this many polls in a row before it is downloaded. */
+const VIDEO_SRC_STABLE_POLLS = 3;
+
+/** The src of the generated clip in the newest assistant message, once Meta has rendered it. */
+async function latestAssistantVideoSrc(page: Page): Promise<string | undefined> {
+  const video = page
+    .locator(META_CONFIG.selectors.messageItem)
+    .last()
+    .locator(META_CONFIG.selectors.assistantMessage)
+    .first()
+    .locator('video')
+    .first();
+  if ((await video.count().catch(() => 0)) === 0) return undefined;
+  const src = await video
+    .evaluate(el => {
+      const v = el as HTMLVideoElement;
+      return v.currentSrc || v.getAttribute('src') || v.querySelector('source')?.getAttribute('src') || '';
+    }, undefined, { timeout: 2_000 })
+    .catch(() => '');
+  return /^https?:\/\//.test(src) || src.startsWith('blob:') ? src : undefined;
+}
+
+/**
+ * Meta answers "Create video 16:9 …" with a `<video src="https://scontent…fbcdn.net/….mp4">` (1280x720) in the
+ * new assistant message. Wait for it (the whole `timeoutMs`, not the image cap), then download the MP4.
+ */
+async function receiveVideoResponse(page: Page, options: MetaReceiveResponseOptions): Promise<LlmBrowserResponse> {
+  const startedAt = Date.now();
+  const timeoutMs = options.timeoutMs ?? META_VIDEO_DEFAULT_TIMEOUT_MS;
+  const deadline = startedAt + timeoutMs;
+  const baseline = options.baselineBlockCount!;
+  metaLog(page, 'video', `waiting for clip (budget ${Math.round(timeoutMs / 1000)}s, baseline messages=${baseline})`);
+
+  let sourceUrl: string | undefined;
+  try {
+    await waitForComposerGenerationComplete(page, timeoutMs);
+
+    let lastSrc: string | undefined;
+    let stablePolls = 0;
+    let lastStateLogAt = Date.now();
+    let lastScrollAt = 0;
+    let lastQuotaCheckAt = 0;
+    while (Date.now() < deadline) {
+      if (Date.now() - lastScrollAt >= SCROLL_INTERVAL_MS) {
+        lastScrollAt = Date.now();
+        await scrollToLatestMessage(page);
+      }
+      if (Date.now() - lastQuotaCheckAt >= QUOTA_CHECK_INTERVAL_MS) {
+        lastQuotaCheckAt = Date.now();
+        if (await isMetaQuotaExhaustedOnPage(page)) {
+          metaLog(page, 'video', 'QUOTA EXHAUSTED - not downloading');
+          throw metaQuotaExhaustedError();
+        }
+      }
+
+      const src = (await countMessageItems(page)) > baseline ? await latestAssistantVideoSrc(page) : undefined;
+      if (src && src === lastSrc) stablePolls += 1;
+      else stablePolls = src ? 1 : 0;
+      lastSrc = src;
+      if (src && stablePolls >= VIDEO_SRC_STABLE_POLLS) {
+        sourceUrl = src;
+        break;
+      }
+
+      if (Date.now() - lastStateLogAt >= 15_000) {
+        lastStateLogAt = Date.now();
+        metaLog(page, 'video', `waited ${Math.round((Date.now() - startedAt) / 1000)}s - no clip yet - ${await composerSnapshot(page)}`);
+      }
+      await randomDelay(800, 1_400);
+    }
+    if (!sourceUrl) {
+      await dumpMetaDiagnostics(page, 'video-timeout');
+      throw domTimeoutError(`No video in the newest Meta answer after ${Math.round(timeoutMs / 1000)}s`);
+    }
+    metaLog(page, 'video', `clip ready after ${Math.round((Date.now() - startedAt) / 1000)}s: ${sourceUrl.slice(0, 120)}`);
+  } catch (err) {
+    metaLog(page, 'receive', `FAILED before download: ${errText(err)}`);
+    await captureDebugScreenshot(page, options.debugScreenshotPath);
+    throw err;
+  }
+
+  const mediaAssets: LlmMediaAsset[] = [];
+  if (hasOutputConfig(options)) {
+    const outputPath = resolveMetaMediaSavePath('video', {
+      outputPath: options.outputPath,
+      outputDir: options.outputDir,
+      fileName: options.fileName,
+    });
+    metaLog(page, 'download', `saving clip to ${outputPath}`);
+    try {
+      const asset = await downloadAndSaveMetaAsset(page, sourceUrl, outputPath, 'video');
+      const { size } = await fs.stat(outputPath);
+      if (size < 10_000) throw new Error(`downloaded file is only ${size} bytes`);
+      mediaAssets.push(asset);
+      metaLog(page, 'download', `saved (${Math.round(size / 1024)} KB)`);
+    } catch (err) {
+      metaLog(page, 'download', `FAILED: ${errText(err)}`);
+      await fs.unlink(outputPath).catch(() => undefined);
+      await captureDebugScreenshot(page, options.debugScreenshotPath);
+      throw domTimeoutError(`Failed to download Meta video: ${errorMessage(err)}`);
+    }
+  } else {
+    mediaAssets.push({ kind: 'video', sourceUrl });
+  }
+
+  metaLog(page, 'receive', `video done in ${Date.now() - startedAt}ms`);
+  return { provider: PROVIDER, content: '', codeBlocks: [], elapsedMs: Date.now() - startedAt, mediaAssets };
+}
+
 function hasOutputConfig(options: MetaReceiveResponseOptions): boolean {
   return Boolean(options.outputPath?.trim() || options.outputDir?.trim() || options.fileName?.trim());
 }
@@ -834,6 +945,7 @@ export function createMetaProviderHandler(): LlmBrowserProviderHandler {
           'META_MISSING_BASELINE',
         );
       }
+      if (metaOptions.mediaKind === 'video') return receiveVideoResponse(page, metaOptions);
       metaLog(
         page,
         'receive',

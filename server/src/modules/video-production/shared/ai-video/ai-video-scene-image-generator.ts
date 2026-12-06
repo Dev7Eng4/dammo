@@ -10,6 +10,7 @@ import { resolveSlideClipCachePath } from '../slideshow/slideshow-clip-renderer.
 import { resolveCharacterReferenceImagePaths } from './ai-video-character-references.js';
 import { CHANNEL_MASCOT_CHARACTER_ID, resolveChannelMascotImagePath } from './ai-video-channel-mascots.js';
 import { scenePromptShowsMascot } from './ai-video-mascot-profile.js';
+import { resolveChannelMascotRole } from './ai-video-mascot-role.js';
 import { AiClipPrebakePool } from './ai-video-clip-prebake.js';
 import {
   AI_MASCOT_IMAGE_PROMPT_PREFIX,
@@ -212,16 +213,26 @@ async function attachSceneReferenceImages(
   jobs: SceneVisualJob[],
   mascotImagePath: string | undefined,
   log: (msg: string) => void,
+  /** Host / rare mascot (cluster plan): only scenes that list the mascot get it; the rest follow the human cast. */
+  mascotHostsOnly = false,
 ): Promise<void> {
   for (const job of jobs) {
     // The mascot is attached from the channel folder, not looked up in image-references.
+    const listsMascot = (job.referenceIds ?? []).includes(CHANNEL_MASCOT_CHARACTER_ID);
     const referenceIds = (job.referenceIds ?? []).filter(id => id !== CHANNEL_MASCOT_CHARACTER_ID);
     const characterPaths = await resolveCharacterReferenceImagePaths(workDir, referenceIds, log);
     if (referenceIds.length > 0 && characterPaths.length === 0) {
       log(`[ai-video] ${job.name}: no reference images resolved — continuing with prompt only`);
     }
 
-    if (mascotImagePath) {
+    if (mascotImagePath && mascotHostsOnly) {
+      if (listsMascot) {
+        job.referenceImagePaths = [mascotImagePath, ...characterPaths].slice(0, AI_SCENE_MAX_REFERENCE_IMAGES);
+        job.prompt = `${AI_MASCOT_IMAGE_PROMPT_PREFIX}${job.prompt}`;
+      } else if (characterPaths.length > 0) {
+        job.referenceImagePaths = characterPaths;
+      }
+    } else if (mascotImagePath) {
       // Scenes without the mascot still get it as reference, only to keep the art style.
       job.referenceImagePaths = [mascotImagePath, ...characterPaths].slice(0, AI_SCENE_MAX_REFERENCE_IMAGES);
       const prefix = scenePromptShowsMascot(job.prompt)
@@ -374,10 +385,15 @@ export async function generateAiSceneSlideImages(
   // Only title cards pending: no image provider (and no Chrome profile) is needed.
   if (aiPending.length > 0) {
     const mascotImagePath = await resolveChannelMascotImagePath(input.channelId);
+    const mascotHostsOnly = resolveChannelMascotRole(input.channelId) !== 'lead';
     if (mascotImagePath) {
-      log(`[ai-video] Channel mascot attached as the first reference of every scene (character or style only) → ${mascotImagePath}`);
+      log(
+        mascotHostsOnly
+          ? `[ai-video] Channel mascot is host only (cluster plan): attached to scenes that list it → ${mascotImagePath}`
+          : `[ai-video] Channel mascot attached as the first reference of every scene (character or style only) → ${mascotImagePath}`,
+      );
     }
-    await attachSceneReferenceImages(input.workDir, aiPending, mascotImagePath, log);
+    await attachSceneReferenceImages(input.workDir, aiPending, mascotImagePath, log, mascotHostsOnly);
 
     log(
       `[ai-video] Generating ${aiPending.length} scene image(s) via ${imageProvider}` +

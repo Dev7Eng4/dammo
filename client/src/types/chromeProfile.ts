@@ -7,6 +7,15 @@ export type LlmImage = (typeof LLM_IMAGE_OPTIONS)[number];
 export type LlmVideo = (typeof LLM_VIDEO_OPTIONS)[number];
 export type ChromeProfileLlmField = 'llmContent' | 'llmImage' | 'llmVideo';
 
+export type MuseMediaKind = 'image' | 'video';
+
+/** Muse refused this media on the profile because of a limit; the app skips it for that media until `until`. */
+export interface MuseRest {
+  until: string;
+  kind: 'daily' | 'rate' | 'tokens';
+  reason?: string;
+}
+
 export interface ChromeProfile {
   id: string;
   name: string;
@@ -18,6 +27,8 @@ export interface ChromeProfile {
   llmContent?: LlmContent[];
   llmImage?: LlmImage[];
   llmVideo?: LlmVideo[];
+  /** Muse limits hit on this profile, per media (absent = none). */
+  museRest?: Partial<Record<MuseMediaKind, MuseRest>>;
 }
 
 export interface ChromeProfilesResponse {

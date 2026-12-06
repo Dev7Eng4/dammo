@@ -1,7 +1,15 @@
-import { chromeProfileDir } from '../../config/paths.js';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { chromeProfileDir, paths } from '../../config/paths.js';
 import { AppError } from '../../shared/http/errors.js';
 import { generateId } from '../../shared/id.js';
-import { closeChromeProfiles, initializeChromeProfile, openChromeProfile } from './chrome-profile.runner.js';
+import {
+  closeChromeProfile,
+  closeChromeProfiles,
+  initializeChromeProfile,
+  isChromeProfileOpen,
+  openChromeProfile,
+} from './chrome-profile.runner.js';
 import { chromeProfilesRepository } from './chrome-profiles.repository.js';
 import type {
   ChromeProfile,
@@ -9,6 +17,8 @@ import type {
   LlmByCapability,
   LlmCapability,
   LlmContent,
+  MuseMediaKind,
+  MuseRest,
   UpdateChromeProfileInput,
   UpdateChromeProfileLlmsInput,
 } from './chrome-profiles.types.js';
@@ -182,12 +192,57 @@ export class ChromeProfilesService {
     return profile;
   }
 
+  /** When the profile may make this Muse media again (ms since epoch); undefined when it is not resting. */
+  museRestUntil(profile: ChromeProfile, media: MuseMediaKind, now = Date.now()): number | undefined {
+    const until = profile.museRest?.[media]?.until;
+    const ms = until ? Date.parse(until) : NaN;
+    return Number.isFinite(ms) && ms > now ? ms : undefined;
+  }
+
+  /** Muse refused this media on the profile because of a limit: rest it until `until`. */
+  setMuseRest(id: string, media: MuseMediaKind, rest: MuseRest): ChromeProfile {
+    this.getById(id);
+    const profile = chromeProfilesRepository.setMuseRest(id, media, rest);
+    if (!profile) throw new AppError('Chrome profile not found', 404, 'NOT_FOUND');
+    return profile;
+  }
+
+  /** End the Muse rest of one media, or both when `media` is omitted (button on the Chrome profiles screen). */
+  clearMuseRest(id: string, media?: MuseMediaKind): ChromeProfile {
+    this.getById(id);
+    const profile = chromeProfilesRepository.setMuseRest(id, media, null);
+    if (!profile) throw new AppError('Chrome profile not found', 404, 'NOT_FOUND');
+    return profile;
+  }
+
   updateLlms(id: string, input: UpdateChromeProfileLlmsInput): ChromeProfile {
     this.getById(id);
     const profile = chromeProfilesRepository.updateLlms(id, input);
     if (!profile) {
       throw new AppError('Chrome profile not found', 404, 'NOT_FOUND');
     }
+    return profile;
+  }
+
+  /**
+   * Delete a profile: close its browser if open, drop it from the list and remove its Chrome user data
+   * folder (its logins go with it). Only a folder inside the app's chrome-profiles directory is removed.
+   */
+  async delete(id: string): Promise<ChromeProfile> {
+    const profile = this.getById(id);
+    if (isChromeProfileOpen(profile.id)) await closeChromeProfile(profile.id).catch(() => undefined);
+    if (!chromeProfilesRepository.remove(profile.id)) {
+      throw new AppError('Chrome profile not found', 404, 'NOT_FOUND');
+    }
+
+    const root = path.resolve(paths.chromeProfilesDir);
+    const dir = path.resolve(profile.userDataDir);
+    if (dir.startsWith(root + path.sep)) {
+      await fs.rm(dir, { recursive: true, force: true, maxRetries: 3, retryDelay: 500 }).catch(err => {
+        console.warn(`[chrome-profile] ${profile.name}: could not remove ${dir}: ${err instanceof Error ? err.message : err}`);
+      });
+    }
+    console.log(`[chrome-profile] deleted ${profile.name} (${profile.id})`);
     return profile;
   }
 

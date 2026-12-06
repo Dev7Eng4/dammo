@@ -4,6 +4,7 @@ import { promptsRepository } from '../prompts/prompts.repository.js';
 import { promptsService } from '../prompts/prompts.service.js';
 import type { PromptLanguage } from '../prompts/prompts.types.js';
 import { PREVIOUS_STEP_1_DEFAULTS, PREVIOUS_STEP_2_DEFAULTS } from './script-remake.legacy-prompts.js';
+import { STEP_1_PACING_EDITS, STEP_2_PACING_EDITS, applyPromptEdits, type PromptEdit } from './script-remake.pacing-rules.js';
 
 export const DEFAULT_REMAKE_BASE_KEY = 'remake_script';
 
@@ -82,10 +83,19 @@ const SOURCE_KIND_RULES = [
   '- Presented by a real expert or host: their personal experiences and opinions are theirs. Do not reuse them or present them as facts.',
 ].join('\n');
 
-const STEP_1 = STEP_1_BEFORE_SOURCE_KINDS.replace(ORIGINALITY_ANCHOR, `${ORIGINALITY_ANCHOR}${SOURCE_KIND_RULES}\n`);
-if (STEP_1 === STEP_1_BEFORE_SOURCE_KINDS) throw new Error('Remake step 1: source kind rules anchor not found');
+const STEP_1_BEFORE_PACING = STEP_1_BEFORE_SOURCE_KINDS.replace(ORIGINALITY_ANCHOR, `${ORIGINALITY_ANCHOR}${SOURCE_KIND_RULES}\n`);
+if (STEP_1_BEFORE_PACING === STEP_1_BEFORE_SOURCE_KINDS) throw new Error('Remake step 1: source kind rules anchor not found');
 
-const STEP_2 = [
+/** Adds the hook, rhythm, beat and picture rules (script-remake.pacing-rules.ts); throws if an anchor moved. */
+function withPacing(step: number, text: string, edits: PromptEdit[]): string {
+  const { text: out, missing } = applyPromptEdits(text, edits);
+  if (missing.length) throw new Error(`Remake step ${step}: pacing anchor not found: ${missing[0]}`);
+  return out;
+}
+
+const STEP_1 = withPacing(1, STEP_1_BEFORE_PACING, STEP_1_PACING_EDITS);
+
+const STEP_2_BEFORE_PACING = [
   'export default (chapterNumber, totalChapters, heading, keyPoints, chapterChars, context = {}) => `では、上の企画の第${chapterNumber}章（全${totalChapters}章）「${heading}」のナレーション本文を書いてください。',
   '',
   'この章で必ず扱うこと:',
@@ -128,8 +138,7 @@ const STEP_2 = [
   '出力はテキストのコードブロック1つだけ。1行に1文。説明文は不要。`;',
 ].join('\n');
 
-
-
+const STEP_2 = withPacing(2, STEP_2_BEFORE_PACING, STEP_2_PACING_EDITS);
 
 function normalizeTemplate(source: string): string {
   // Files may be checked out with CRLF line endings.
@@ -145,10 +154,11 @@ const DEFAULT_HISTORY: { step: number; previous: string[]; current: string }[] =
       ...PREVIOUS_STEP_1_DEFAULTS,
       STEP_1_BEFORE_SOURCE_KINDS.replace('(about 300 characters', '(about 330 characters'),
       STEP_1_BEFORE_SOURCE_KINDS,
+      STEP_1_BEFORE_PACING,
     ],
     current: STEP_1,
   },
-  { step: 2, previous: PREVIOUS_STEP_2_DEFAULTS, current: STEP_2 },
+  { step: 2, previous: [...PREVIOUS_STEP_2_DEFAULTS, STEP_2_BEFORE_PACING], current: STEP_2 },
 ];
 
 /**

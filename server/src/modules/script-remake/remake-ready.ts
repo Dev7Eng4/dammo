@@ -27,6 +27,8 @@ export interface ReadyScriptMeta {
   story?: string;
   /** Why this length (Vietnamese), as the app's remake outline has it. */
   lengthReason?: string;
+  /** Picture beats per chapter, in script order (English, one beat marked "(hold)"), as the app's remake outline has them. */
+  chapters?: Array<{ heading?: string; visual?: string }>;
   cluster?: string;
   topic?: string;
   topicKey?: string;

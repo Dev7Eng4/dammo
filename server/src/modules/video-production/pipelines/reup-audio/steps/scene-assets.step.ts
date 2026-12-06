@@ -38,8 +38,11 @@ export interface SceneAssetsResult {
  */
 export async function runSceneAssetsStep(
   ctx: VideoTaskContext,
-  /** `maxSceneSec` caps every density tier's max scene length (e.g. one Flow video clip). */
-  options: { label: string; maxTranscriptSec?: number; maxSceneSec?: number },
+  /**
+   * `maxSceneSec` caps every density tier's max scene length (e.g. one Flow video clip); `clipSchedule`
+   * cuts scenes by the interleaved clip schedule instead of the density tiers.
+   */
+  options: { label: string; maxTranscriptSec?: number; maxSceneSec?: number; clipSchedule?: boolean },
 ): Promise<SceneAssetsResult> {
   const { destination, downloaded, subtitlePath, workDir, log, stepTimer } = ctx;
 
@@ -88,6 +91,7 @@ export async function runSceneAssetsStep(
         nicheId: destination.niche,
         maxTranscriptSec: options.maxTranscriptSec,
         densityMaxSceneSec: capSceneDensity(destination.aiSceneDensityMaxSec, options.maxSceneSec),
+        ...(options.clipSchedule ? { clipSchedule: true } : {}),
         useReferenceImage,
         sceneImageFlow,
         onLog: toOnLog(log),

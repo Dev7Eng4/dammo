@@ -143,12 +143,7 @@ export const AI_VIDEO_CLIP_SEC = 8;
 export const FLOW_CLIP_MIN_SEC = 3;
 export const FLOW_CLIP_MAX_SEC = 10;
 
-/**
- * `ai_interleaved_video`: after the intro clips, the next clip starts this many seconds after the
- * previous clip starts (the clip is the best-fitting scene starting inside that window).
- */
-export const AI_INTERLEAVED_MIN_GAP_SEC = 90;
-export const AI_INTERLEAVED_MAX_GAP_SEC = 150;
+// `ai_interleaved_video` picks its clips (and cuts its scenes) by the schedule in ai-video-clip-schedule.ts.
 
 /** Max reference images attached to one scene image when the channel has a mascot (mascot first). */
 export const AI_SCENE_MAX_REFERENCE_IMAGES = 3;

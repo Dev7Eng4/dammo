@@ -105,7 +105,6 @@ export function GpmProfilesTable({
       selectedIds={selectedIds}
       onToggleRow={onToggleRow}
       onToggleAll={onToggleAll}
-      onRowClick={profile => onToggleRow(profile.id)}
       emptyMessage={t('gpm.profiles.empty')}
     />
   );

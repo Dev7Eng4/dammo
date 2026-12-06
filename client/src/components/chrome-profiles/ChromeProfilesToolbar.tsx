@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { Trash2 } from 'lucide-react';
 import { Button } from '../ui';
 import { appLocale } from '../../utils/locale';
 
@@ -8,6 +9,10 @@ interface ChromeProfilesToolbarProps {
   opening?: boolean;
   canOpen?: boolean;
   canEdit?: boolean;
+  /** Profiles the Delete button would remove (0 = disabled). */
+  deleteCount: number;
+  deleting?: boolean;
+  onDeleteProfiles: () => void;
   onAddProfile: () => void;
   onEditProfile: () => void;
   onOpenProfile: () => void;
@@ -19,6 +24,9 @@ export function ChromeProfilesToolbar({
   opening,
   canOpen,
   canEdit,
+  deleteCount,
+  deleting,
+  onDeleteProfiles,
   onAddProfile,
   onEditProfile,
   onOpenProfile,
@@ -58,6 +66,16 @@ export function ChromeProfilesToolbar({
             <path d="M10 14 21 3" />
           </svg>
           {opening ? t('chrome.toolbar.opening') : t('chrome.toolbar.open')}
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          className="rounded-lg"
+          onClick={onDeleteProfiles}
+          disabled={deleteCount === 0 || deleting || opening || loading}
+        >
+          <Trash2 className="size-3.5" />
+          {deleteCount > 1 ? t('chrome.toolbar.deleteCount', { count: deleteCount }) : t('chrome.toolbar.delete')}
         </Button>
         <Button size="sm" className="rounded-lg" onClick={onAddProfile}>
           <svg className="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

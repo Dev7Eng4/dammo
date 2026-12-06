@@ -2,6 +2,7 @@ import { API_V1 } from './config';
 import { fetchJson, withSignal, type FetchOptions } from './http';
 import type {
   ChromeProfile,
+  MuseMediaKind,
   ChromeProfilesResponse,
   CreateChromeProfilePayload,
   UpdateChromeProfileLlmsPayload,
@@ -37,6 +38,16 @@ export function updateChromeProfileLlms(id: string, payload: UpdateChromeProfile
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
+}
+
+/** End a Muse rest early (one media, or both). */
+export function clearChromeProfileMuseRest(id: string, media?: MuseMediaKind) {
+  const query = media ? `?media=${media}` : '';
+  return fetchJson<{ item: ChromeProfile }>(`${API_V1}/chrome-profiles/${id}/muse-rest${query}`, { method: 'DELETE' });
+}
+
+export function deleteChromeProfile(id: string) {
+  return fetchJson<{ item: ChromeProfile }>(`${API_V1}/chrome-profiles/${id}`, { method: 'DELETE' });
 }
 
 export function openChromeProfile(id: string) {

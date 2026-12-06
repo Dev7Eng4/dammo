@@ -19,6 +19,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   verboseVideoLogs: true,
   aiScenePromptConcurrency: 1,
   metaTabsPerProfile: 3,
+  museImageProfiles: 5,
+  museImageTabsPerProfile: 3,
+  museVideoProfiles: 3,
+  museVideoTabsPerProfile: 2,
   seedingEmailDays: 5,
   seedingYoutubeDays: 3,
   removeGeminiWatermark: false,
@@ -59,6 +63,15 @@ function clampMetaTabs(value: number | undefined, fallback: number): number {
   return Math.min(META_TABS_PER_PROFILE_MAX, Math.max(1, Math.round(value)));
 }
 
+/** Most Chrome profiles a Muse batch may run at once, and most windows on each. */
+export const MUSE_PROFILES_MAX = 20;
+export const MUSE_TABS_PER_PROFILE_MAX = 5;
+
+function clampRange(value: number | undefined, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(1, Math.round(value)));
+}
+
 function loadSettings(): AppSettings {
   const stored = readJson<Partial<AppSettings>>(paths.appSettings);
   const density = stored?.aiSceneDensityMaxSec;
@@ -89,6 +102,18 @@ function loadSettings(): AppSettings {
       DEFAULT_APP_SETTINGS.aiScenePromptConcurrency,
     ),
     metaTabsPerProfile: clampMetaTabs(stored?.metaTabsPerProfile, DEFAULT_APP_SETTINGS.metaTabsPerProfile),
+    museImageProfiles: clampRange(stored?.museImageProfiles, MUSE_PROFILES_MAX, DEFAULT_APP_SETTINGS.museImageProfiles),
+    museImageTabsPerProfile: clampRange(
+      stored?.museImageTabsPerProfile ?? stored?.metaTabsPerProfile,
+      MUSE_TABS_PER_PROFILE_MAX,
+      DEFAULT_APP_SETTINGS.museImageTabsPerProfile,
+    ),
+    museVideoProfiles: clampRange(stored?.museVideoProfiles, MUSE_PROFILES_MAX, DEFAULT_APP_SETTINGS.museVideoProfiles),
+    museVideoTabsPerProfile: clampRange(
+      stored?.museVideoTabsPerProfile,
+      MUSE_TABS_PER_PROFILE_MAX,
+      DEFAULT_APP_SETTINGS.museVideoTabsPerProfile,
+    ),
     seedingEmailDays: clampDays(stored?.seedingEmailDays, DEFAULT_APP_SETTINGS.seedingEmailDays),
     seedingYoutubeDays: clampDays(
       stored?.seedingYoutubeDays,
@@ -144,6 +169,18 @@ export class AppSettingsService {
         current.aiScenePromptConcurrency,
       ),
       metaTabsPerProfile: clampMetaTabs(input.metaTabsPerProfile, current.metaTabsPerProfile),
+      museImageProfiles: clampRange(input.museImageProfiles, MUSE_PROFILES_MAX, current.museImageProfiles),
+      museImageTabsPerProfile: clampRange(
+        input.museImageTabsPerProfile,
+        MUSE_TABS_PER_PROFILE_MAX,
+        current.museImageTabsPerProfile,
+      ),
+      museVideoProfiles: clampRange(input.museVideoProfiles, MUSE_PROFILES_MAX, current.museVideoProfiles),
+      museVideoTabsPerProfile: clampRange(
+        input.museVideoTabsPerProfile,
+        MUSE_TABS_PER_PROFILE_MAX,
+        current.museVideoTabsPerProfile,
+      ),
       seedingEmailDays: clampDays(input.seedingEmailDays, current.seedingEmailDays),
       seedingYoutubeDays: clampDays(input.seedingYoutubeDays, current.seedingYoutubeDays),
       removeGeminiWatermark: input.removeGeminiWatermark ?? current.removeGeminiWatermark,

@@ -20,6 +20,181 @@ export const PSY_CLUSTERS = [
 
 export type PsyClusterId = (typeof PSY_CLUSTERS)[number]['id'];
 
+/**
+ * Who carries the scenes of a cluster's videos, and what the channel mascot does there.
+ * - `lead`: the mascot is the main character of most scenes (it stands in for the viewer / the story's person).
+ * - `host`: scenes show Japanese people drawn with real faces (anime / manga); the mascot only hosts — the
+ *   opening, chapter starts, explanations of studies with a visual metaphor, the closing — about 1 scene in 4.
+ * - `rare`: people carry the video; the mascot appears at most in the opening and closing, or not at all.
+ *
+ * Source: docs/brains/images/2026-11-25-visual-mascot-theo-cum.md (41 hot videos per cluster) and
+ * docs/brains/images/2026-12-02-shinri-zatsugaku-lab.md (a channel that moved from a faceless mascot to
+ * anime people: median views ≈250 → ≈9,500). Read by the scene image flow, the remake planner, `scene-cli`
+ * and the jp-psy-cluster / jp-psy-script-remake / jp-psy-scene-split skills.
+ */
+export type MascotRole = 'lead' | 'host' | 'rare';
+
+export interface ClusterVisualPlan {
+  cluster: PsyClusterId;
+  /** Who most scenes show. */
+  lead: 'mascot' | 'people';
+  mascotRole: MascotRole;
+  /** English: how to draw the people of this cluster's stories. */
+  people: string;
+  /** English: what the mascot does in this cluster's videos. */
+  mascot: string;
+  /** Vietnamese: why, for the skills and the user. */
+  why: string;
+}
+
+/** Most scenes that may show the mascot for a role; above it the mascot crowds out the story. */
+export const MASCOT_ROLE_MAX_SHARE: Record<Exclude<MascotRole, 'lead'>, number> = { host: 0.35, rare: 0.15 };
+
+const HOST_MASCOT =
+  'The mascot is the channel host, never a person in the story: it opens the video, introduces chapters, explains a study or an abstract idea by acting out a simple visual metaphor, and closes the video.';
+
+export const CLUSTER_VISUAL_PLANS: Record<PsyClusterId, ClusterVisualPlan> = {
+  K1: {
+    cluster: 'K1',
+    lead: 'people',
+    mascotRole: 'host',
+    people: 'warm Japanese anime illustration of Japanese people in their 60s and 70s with real faces and clear emotions: a married couple, old friends, grown children, neighbours; 2-3 people interacting in lived-in Showa-era homes, on the engawa, at the station, on a short trip; golden afternoon light',
+    mascot: HOST_MASCOT,
+    why: 'Dạng thắng của K1 là manga vợ chồng 60 tuổi và chuyện đời có người thật; kịch bản remake luôn có một người có tên xuyên suốt, nên cảnh truyện vẽ người, mascot chỉ dẫn chuyện.',
+  },
+  K2: {
+    cluster: 'K2',
+    lead: 'mascot',
+    mascotRole: 'lead',
+    people: 'soft watercolor elderly Japanese people, only when a doctor, researcher or family member is needed',
+    mascot: 'The mascot stands in for the viewer: forgetting a name, lying awake at 3 a.m., doing a small brain exercise, sleeping peacefully. Calm, single-character scenes; it can carry the 寝ながら聴く sleep format alone.',
+    why: 'Mascot màu nước và format 寝ながら (mascot ngủ, 1 ảnh) thắng ở K2; chủ đề là cơ thể và não của chính người xem.',
+  },
+  K3: {
+    cluster: 'K3',
+    lead: 'people',
+    mascotRole: 'host',
+    people: 'semi-realistic Japanese manga / anime: a couple in their 60s at the kitchen table with bills and a bankbook, at the bank counter, in the supermarket, at a part-time job; clear contrast between two people and strong but dignified emotions',
+    mascot: HOST_MASCOT,
+    why: 'Manga có người thật áp đảo K3 (8.750 và 6.146 view/giờ); không thấy video mascot nào thắng ở chuyện tiền.',
+  },
+  K4: {
+    cluster: 'K4',
+    lead: 'people',
+    mascotRole: 'host',
+    people: 'Japanese adults aged 40-70 in everyday situations that reveal how they think (a meeting, a conversation at a cafe, choosing at a shop), cool navy and purple palette with one warm light source',
+    mascot: `${HOST_MASCOT} Here it is an intellectual host (glasses, calm), explaining biases on a dark stage.`,
+    why: 'K4 thắng bằng tông tối, mascot "trí thức" dẫn và người trong tình huống đời thường; slide chữ tối giản thua.',
+  },
+  K5: {
+    cluster: 'K5',
+    lead: 'mascot',
+    mascotRole: 'lead',
+    people: 'gentle anime Japanese people as colleagues, family or friends who overlook the hero',
+    mascot: 'The mascot is the quietly talented person the video is about: unnoticed at work or at home, then shown doing what it is good at. Warm sepia light.',
+    why: 'Mascot ông cụ đeo kính kiểu "yếu mà mạnh" là dạng có ở K5; dữ liệu còn ít, nên đo rồi mới đổi.',
+  },
+  K6: {
+    cluster: 'K6',
+    lead: 'mascot',
+    mascotRole: 'lead',
+    people: 'modest Japanese people in their 60s, shop staff, a former banker, only as supporting characters',
+    mascot: 'The mascot is the quietly wealthy person: a notebook at the supermarket checkout, an old but well-kept house, tea at a plain wooden table.',
+    why: 'Mascot màu nước trong phòng Nhật cổ thắng nhất K6 (2.708 view/giờ).',
+  },
+  K7: {
+    cluster: 'K7',
+    lead: 'people',
+    mascotRole: 'rare',
+    people: 'Japanese people aged 60-75 sorting belongings in real rooms: crowded closets, cardboard boxes, old albums, a cleared room in soft daylight; the objects themselves are often the subject',
+    mascot: 'The mascot appears at most in the opening and the closing scene, or not at all.',
+    why: 'K7 thắng bằng người (chuyên gia, người thật trong nhà) và đồ vật cụ thể; manga 7選 và mascot gần như không có view.',
+  },
+  K8: {
+    cluster: 'K8',
+    lead: 'people',
+    mascotRole: 'host',
+    people: 'Japanese adults in tense everyday relationships (a neighbour, a colleague, a relative, a friend who takes advantage), faces showing discomfort, distance and relief; cool dusk palette, never cute',
+    mascot: `${HOST_MASCOT} It is calm and protective, and is never the difficult person.`,
+    why: 'K8 hợp tông lạnh, người thật trong quan hệ căng; mascot dễ thương lệch tông "cắt duyên".',
+  },
+  K9: {
+    cluster: 'K9',
+    lead: 'people',
+    mascotRole: 'host',
+    people: 'warm Japanese anime family scenes across 2-3 generations: parents in their 60s, grown children, daughter-in-law, grandchildren; homecoming at the door, the dinner table, a phone call; clear emotions on real faces',
+    mascot: HOST_MASCOT,
+    why: 'Manga chuyện đời và visual novel 熟年離婚 thắng K9; chuyện gia đình cần nhiều người có mặt thật.',
+  },
+  K10: {
+    cluster: 'K10',
+    lead: 'mascot',
+    mascotRole: 'lead',
+    people: 'distant small Japanese figures only, when a scene needs a crowd to be away from',
+    mascot: 'The mascot enjoys being alone: a coastal train, a drive between hills, a cafe corner, a quiet room at night; wide views with the mascot small and content.',
+    why: 'Mascot màu nước với khung cảnh rộng (tàu ven biển, lái xe) thắng K10 (1.518–1.667 view/giờ).',
+  },
+  K11: {
+    cluster: 'K11',
+    lead: 'mascot',
+    mascotRole: 'lead',
+    people: 'a monk or a teacher, drawn with dignity, only when a story needs one',
+    mascot: 'The mascot is a dignified, non-cute figure who listens and lets go: a tatami room at dawn, a temple path, autumn mountains, steam over a hot spring; it can carry the 寝ながら聴く sleep format alone.',
+    why: 'Mascot ngủ kiểu 寝ながら vượt xa hình Phật và ảnh stock ở K11.',
+  },
+};
+
+/** "ja-psy-k1" / "K1" / "k1" → "K1"; anything else → null. */
+export function clusterIdFromNiche(niche: string | undefined): PsyClusterId | null {
+  const match = /^(?:ja-psy-)?k(\d{1,2})$/i.exec(niche?.trim() ?? '');
+  if (!match) return null;
+  const id = `K${Number(match[1])}`;
+  return PSY_CLUSTERS.find(c => c.id === id)?.id ?? null;
+}
+
+/** Visual plan of a channel niche (ja-psy-k1…) or cluster id; null outside the Japanese psychology clusters. */
+export function clusterVisualPlan(niche: string | undefined): ClusterVisualPlan | null {
+  const id = clusterIdFromNiche(niche);
+  return id ? CLUSTER_VISUAL_PLANS[id] : null;
+}
+
+/**
+ * Note for the remake planner (English, like the remake prompts): who the pictures will show, so the story
+ * is written with drawable people and places. Empty outside the clusters.
+ */
+export function clusterRemakeVisualNote(niche: string | undefined): string {
+  const plan = clusterVisualPlan(niche);
+  if (!plan) return '';
+  if (plan.lead === 'people') {
+    return (
+      `Visual plan of this channel (${plan.cluster}): the pictures show Japanese people with real faces (${plan.people}). ` +
+      'So the named person of the story must have 1-2 other named people around them (spouse, friend, child, colleague) and the chapters must happen in concrete places that can be drawn, with something visible happening (a conversation at the table, a phone call, a walk, a visit). ' +
+      'Explanations of studies are spoken by the narrator to the viewer, not by a story character. The narrator speaks as the channel and never claims to be one of the story people.'
+    );
+  }
+  return (
+    `Visual plan of this channel (${plan.cluster}): the pictures are built around the channel mascot, who acts out the viewer's experience (${plan.mascot}) ` +
+    'Keep the cast small: one named person whose moments can be shown by a single character alone (at home, on a walk, at night, in a quiet place), and prefer calm one-person moments over crowded scenes.'
+  );
+}
+
+/** The visual plan table for the skills (`npm run -s trends -- clusters`). */
+export function clusterVisualPlanRules(): string {
+  const rows = Object.values(CLUSTER_VISUAL_PLANS).map(
+    plan =>
+      `| ${plan.cluster} | ${plan.lead === 'people' ? 'người (anime, mặt thật)' : 'mascot'} | ${plan.mascotRole}${plan.mascotRole === 'lead' ? '' : ` ≤${Math.round(MASCOT_ROLE_MAX_SHARE[plan.mascotRole] * 100)}%`} | ${plan.why} |`,
+  );
+  return `# Hình chính và vai mascot theo cụm
+Luồng ảnh của app, kịch bản remake và skill tách cảnh đều theo bảng này (server/src/modules/brains/psy-clusters.ts).
+- lead: mascot là nhân vật chính của đa số cảnh (luồng mascot_scenes).
+- host: cảnh truyện vẽ người Nhật có mặt thật theo dàn nhân vật tham chiếu; mascot là một nhân vật trong dàn, chỉ dẫn chuyện (mở video, đầu chương, giải thích nghiên cứu bằng ẩn dụ, kết).
+- rare: người dẫn dắt video; mascot chỉ ở cảnh mở và cảnh kết, hoặc không có.
+
+| Cụm | Hình chính | Vai mascot | Vì sao |
+|---|---|---|---|
+${rows.join('\n')}`;
+}
+
 /** Marks a video outside the niche (still worth listing as a market signal). */
 export const OFF_NICHE = 'off';
 
