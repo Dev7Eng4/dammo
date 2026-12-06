@@ -1,0 +1,52 @@
+[
+  {
+    "name": "[K1·K7·K11] Nửa sau cuộc đời, trầm ấm — 阿井田 茂 Calm",
+    "speaker": 1310138977,
+    "speakerName": "阿井田 茂 — Calm (#1310138977)",
+    "speedScale": 0.87,
+    "pitchScale": 0,
+    "intonationScale": 1,
+    "volumeScale": 1,
+    "pauseLengthScale": 1.1
+  },
+  {
+    "name": "[K2·K3·K6] Tâm lý chuẩn & tiền, nam trung niên — 阿井田 茂",
+    "speaker": 1310138976,
+    "speakerName": "阿井田 茂 — ノーマル (#1310138976)",
+    "speedScale": 0.91,
+    "pitchScale": 0,
+    "intonationScale": 1.05,
+    "volumeScale": 1,
+    "pauseLengthScale": 1
+  },
+  {
+    "name": "[K4·K5·K2] Não bộ, nam điềm tĩnh giải thích — fumifumi",
+    "speaker": 606865152,
+    "speakerName": "fumifumi — ノーマル (#606865152)",
+    "speedScale": 0.99,
+    "pitchScale": 0,
+    "intonationScale": 1,
+    "volumeScale": 1,
+    "pauseLengthScale": 1
+  },
+  {
+    "name": "[K8·K9·K10] Quan hệ & một mình, nữ trưởng thành — morioki",
+    "speaker": 497929760,
+    "speakerName": "morioki — ノーマル (#497929760)",
+    "speedScale": 1.03,
+    "pitchScale": 0,
+    "intonationScale": 1,
+    "volumeScale": 1,
+    "pauseLengthScale": 1.05
+  },
+  {
+    "name": "[寝ながら聴く] Nghe trước khi ngủ, nữ chậm — morioki",
+    "speaker": 497929760,
+    "speakerName": "morioki — ノーマル (#497929760)",
+    "speedScale": 0.9,
+    "pitchScale": 0,
+    "intonationScale": 0.9,
+    "volumeScale": 1,
+    "pauseLengthScale": 1.25
+  }
+]
