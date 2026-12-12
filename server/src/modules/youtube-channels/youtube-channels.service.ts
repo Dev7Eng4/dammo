@@ -1232,7 +1232,10 @@ export class YoutubeChannelsService {
   async update(id: string, input: UpdateYoutubeChannelInput): Promise<YoutubeChannel> {
     const current = this.getById(id);
     const config = validateChannelConfig(input);
-    assertEmailAvailableForChannel(config.linkedEmail, id);
+    // Only a newly chosen email is checked: keeping the channel's own email always saves.
+    if (config.linkedEmail.toLowerCase() !== current.linkedEmail.toLowerCase()) {
+      assertEmailAvailableForChannel(config.linkedEmail, id);
+    }
 
     const niche = input.niche.trim();
     if (niche && !nichesService.exists(niche)) {

@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Bright, warm Japanese home or neighbourhood scene for seniors (living room, park walk, kitchen table with a notebook), saturated colours; a soft glowing brain icon or light sparkles may float near the mascot head as an accent, never a dark scary brain. 3-TIER LAYOUT with semi-transparent dark strips behind the top and bottom text; text extra-bold gothic, white with a thick black outline, key word in yellow #FFD400 or red. Red arrow allowed. Bottom-right corner clear.
+Bright, warm Japanese home or neighbourhood scene for seniors (living room, park walk, kitchen table with a notebook), saturated colours; a soft glowing brain icon or light sparkles may float near the mascot head as an accent, never a dark scary brain. 3-TIER LAYOUT; The text sits directly on the illustration with NO strip, band, box or panel behind it, very thick black outline plus a soft drop shadow; text extra-bold gothic, white, key word in yellow #FFD400 or red. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng. Dòng trên = thói quen hay kiểu người cụ thể (「この覚え方してる人」「脳が若い人は」「80歳でも」). Dòng dưới = lời phán khen ngợi bằng ※ (「※実は頭がいい人です」「毎日『これ』を楽しむ」). Mascot làm đúng thói quen đó, vẻ tự hào hay tươi tắn. Không dùng hình ảnh lẫn lộn, mất trí, bệnh viện. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng. Dòng trên = thói quen hay kiểu người cụ thể (「この覚え方してる人」「脳が若い人は」「80歳でも」). Dòng dưới = lời phán khen ngợi bằng ※ (「※実は頭がいい人です」「毎日『これ』を楽しむ」). Mascot làm đúng thói quen đó, vẻ tự hào hay tươi tắn. Không dùng hình ảnh lẫn lộn, mất trí, bệnh viện. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -41,7 +41,7 @@ K2-P3. Niềm tự hào thế hệ
 K2-A. 「これ」 bí mật
    Dùng khi: có một hoạt động / thói quen then chốt giúp não trẻ.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 実は、ボケない人ほど一人で「これ」をしている / 脳が若い人は毎日「これ」を楽しんでいる
-   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a thick red arrow points at the hidden prop.
+   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a red arrow at the hidden prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được nhấn 「これ」 kèm danh từ bối cảnh rõ (ai, ở đâu, khi nào); title và description không tiết lộ luôn 「これ」 là gì.
 K2-B. Danh sách + ※
    Dùng khi: nội dung liệt kê các thói quen cho não.
@@ -56,7 +56,7 @@ K2-C. Gửi người đang lo
 K2-D. Dấu hiệu 「người này thật giỏi」
    Dùng khi: nội dung nêu dấu hiệu não còn khoẻ / đã yếu.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 70歳を過ぎても「この3つのサイン」が出ない人は本当にすごい / 同じ年齢でも記憶力が落ちない人がいる本当の理由
-   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in a solid black box that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; one thick red arrow points at the mascot or the key prop.
+   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in white with a very thick black outline (no box behind it) that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; a thick red arrow at the mascot or the key prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng câu (kết bằng 「は…」「ほとんどが…」) vì đây là kiểu thumbnail CTR cao nhất; nhưng chủ thể phải cụ thể (sai: 「その理由は…」). Được giữ cụm chủ thể của title.
 
 ====================================================

@@ -6,6 +6,7 @@ import { fileExists } from '../../../../shared/fs/file-exists.js';
 import { closeChromeProfiles } from '../../../chrome-profiles/chrome-profile.runner.js';
 import { chromeProfilesService } from '../../../chrome-profiles/chrome-profiles.service.js';
 import type { MediaBrowserProvider } from '../../../llm-browser/core/types.js';
+import { withFlowJobLock } from '../../../llm-browser/flow/flow-job-lock.js';
 import { generateImagesViaToolWithFailover } from '../../../llm-browser/flow/flow-profile-failover.js';
 import { META_IMAGE_HEIGHT, META_IMAGE_WIDTH } from '../../../llm-browser/meta/meta-media.js';
 import { metaBrowserService } from '../../../llm-browser/meta/meta.service.js';
@@ -187,7 +188,7 @@ export async function generateImageFiles(
 
   if (options.provider === 'meta') await runMeta(jobs, options, log);
   else if (options.provider === 'muse') await runMuse(jobs, options, log);
-  else await runFlow(jobs, options, log);
+  else await withFlowJobLock('flow image batch', () => runFlow(jobs, options, log));
 
   const saved: string[] = [];
   const failed: string[] = [];

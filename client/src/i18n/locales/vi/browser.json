@@ -26,10 +26,15 @@
       "museRestKind": {
         "daily": "hết lượt trong ngày",
         "rate": "gửi quá nhanh",
-        "tokens": "hết token"
+        "tokens": "hết token",
+        "manual": "đặt tay"
       },
       "museRestTitle": "Muse báo giới hạn ({{kind}}) nên app không dùng profile này cho Muse tới {{time}}.",
-      "museRestClear": "Bỏ nghỉ"
+      "museRestClear": "Bỏ nghỉ",
+      "museRestSet": "Cho nghỉ",
+      "museRestSetTitle": "Tài khoản Muse hết lượt mà app chưa biết: cho profile này nghỉ Muse một thời gian",
+      "museRestHours": "{{count}} giờ",
+      "museRestDays": "{{count}} ngày"
     },
     "add": {
       "title": "Thêm Chrome profile",
@@ -63,7 +68,9 @@
       "openError": "Không thể mở profile",
       "loadError": "Không thể tải profile",
       "museRestCleared": "Đã cho profile dùng lại Muse",
-      "museRestError": "Không bỏ được thời gian nghỉ Muse"
+      "museRestError": "Không bỏ được thời gian nghỉ Muse",
+      "museRestSet": "Profile nghỉ Muse tới {{time}}",
+      "museRestSetError": "Không đặt được thời gian nghỉ Muse"
     }
   },
   "gpm": {

@@ -25,6 +25,7 @@ export const CAPTION_STYLE_KEYS = [
   'bizudp_gothic',
   'bizudp_gothic_red_white',
   'bizudp_gothic_red_white_box',
+  'bizudp_gothic_tight_box',
   'zen_kaku',
   'zen_kaku_blue_white',
   'zen_kaku_blue_white_box',
@@ -41,7 +42,11 @@ export const CAPTION_STYLE_KEYS = [
 
 export type CaptionStyleKey = (typeof CAPTION_STYLE_KEYS)[number];
 
-export type CaptionAssLayout = 'single' | 'glow_dual';
+/**
+ * `tight_box`: a half-see-through dark box hugs each caption line (ASS BorderStyle 3) under
+ * white text with a thin dark outline. No full-width band is drawn.
+ */
+export type CaptionAssLayout = 'single' | 'glow_dual' | 'tight_box';
 
 export interface CaptionStylePreset {
   key: CaptionStyleKey;
@@ -53,6 +58,8 @@ export interface CaptionStylePreset {
   /** ASS OutlineColour (&HAABBGGRR). Default black when omitted. */
   outlineColor?: string;
   showBackgroundBox: boolean;
+  /** Distance from the frame bottom to the caption's bottom line (px). Overrides the default. */
+  marginBottomPx?: number;
   outlinePx: number;
   shadowPx: number;
   /** ASS Spacing (extra px between characters). Defaults to SUBTITLE_CHAR_SPACING. */
@@ -62,6 +69,9 @@ export interface CaptionStylePreset {
   glowOutlineColor?: string;
   glowOutlinePx?: number;
   glowBlur?: number;
+  /** tight_box: box colour (&HAABBGGRR) and the padding between text and box edge (px). */
+  boxColor?: string;
+  boxPaddingPx?: number;
 }
 
 type CaptionStyleDualBaseId =
@@ -271,6 +281,24 @@ export const CAPTION_STYLE_PRESETS: Record<Exclude<CaptionStyleKey, typeof CAPTI
     showBackgroundBox: true,
     outlinePx: 5.5,
     shadowPx: 0.3,
+  },
+  bizudp_gothic_tight_box: {
+    key: 'bizudp_gothic_tight_box',
+    label: 'BIZ UDPGothic Bold + Tight box',
+    fontRelPath: 'fonts/BIZUDPGothic-Bold.ttf',
+    fontAssName: 'BIZ UDPGothic',
+    // BIZ UDPGothic draws larger than Noto at the same size: 46 here ≈ Noto 60.
+    fontSize: 46,
+    primaryColor: '&H00FFFFFF',
+    outlineColor: '&H00202020',
+    showBackgroundBox: false,
+    marginBottomPx: 96,
+    outlinePx: 2,
+    shadowPx: 1.5,
+    charSpacing: 2,
+    assLayout: 'tight_box',
+    boxColor: '&H48000000',
+    boxPaddingPx: 14,
   },
   noto_serif: {
     key: 'noto_serif',

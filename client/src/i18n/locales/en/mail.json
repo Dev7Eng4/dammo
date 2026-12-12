@@ -80,7 +80,9 @@
   },
   "delete": {
     "title": "Delete email?",
-    "body": "Are you sure you want to delete email <email>{{email}}</email>? This cannot be undone."
+    "body": "Are you sure you want to delete email <email>{{email}}</email>? This cannot be undone.",
+    "titleMany": "Delete {{count}} emails?",
+    "bodyMany": "Are you sure you want to delete the <email>{{count}} selected emails</email>? This cannot be undone."
   },
   "toast": {
     "deleteSuccess": "Deleted email \"{{email}}\"",
@@ -89,6 +91,8 @@
     "importSuccess": "Imported {{count}} emails",
     "importPartial": "{{skipped}} rows were skipped",
     "gmailLoginSuccess": "Opened GPM profile and logged in \"{{email}}\" (profile left open)",
-    "gmailLoginError": "Gmail login failed"
+    "gmailLoginError": "Gmail login failed",
+    "deleteManySuccess": "Deleted {{count}} emails",
+    "deleteManyFailed": "{{count}} emails could not be deleted: {{error}}"
   }
 }

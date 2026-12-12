@@ -26,10 +26,15 @@
       "museRestKind": {
         "daily": "daily cap",
         "rate": "sending too fast",
-        "tokens": "out of tokens"
+        "tokens": "out of tokens",
+        "manual": "set by hand"
       },
       "museRestTitle": "Muse reported a limit ({{kind}}), so the app skips this profile for Muse until {{time}}.",
-      "museRestClear": "End rest"
+      "museRestClear": "End rest",
+      "museRestSet": "Rest",
+      "museRestSetTitle": "Muse account out of quota but the app does not know: rest this profile for Muse for a while",
+      "museRestHours": "{{count}} h",
+      "museRestDays": "{{count}} days"
     },
     "add": {
       "title": "Add Chrome profile",
@@ -63,7 +68,9 @@
       "openError": "Could not open profile",
       "loadError": "Could not load profiles",
       "museRestCleared": "Profile can use Muse again",
-      "museRestError": "Could not end the Muse rest"
+      "museRestError": "Could not end the Muse rest",
+      "museRestSet": "Profile rests from Muse until {{time}}",
+      "museRestSetError": "Could not set the Muse rest"
     }
   },
   "gpm": {

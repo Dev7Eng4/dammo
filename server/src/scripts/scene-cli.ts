@@ -141,6 +141,34 @@ function scheduleBand(startSec: number, midSec: number) {
   return { min: 5, max: 15, label: 'nửa sau' };
 }
 
+/**
+ * A clip scene is one 8–10 s Veo clip in every band, also where still images stay shorter: shorter and
+ * the app's planner swallows the next scene's picture into the clip; longer and the clip runs out.
+ * The last half second may hold (same tolerance as the app's planner).
+ */
+const CLIP_SCENE_PACE = { min: CLIP_SCHEDULE_MIN_CLIP_SEC, max: CLIP_SCHEDULE_MAX_CLIP_SEC + 0.5, label: 'cảnh clip (8–10 giây)' } as const;
+/** Clip scene shorter than this is an error (the planner would cover the next scene); 7.5–8 s only warns. */
+const CLIP_SCENE_HARD_MIN_SEC = 7.5;
+/** Clip marks on a channel without the clip schedule (mascot narrator scenes): jp-psy-motion's good window. */
+const FREE_CLIP_PACE = { min: 6, max: 10.5, label: 'cảnh clip (6–10 giây)' } as const;
+/** More clip marks than this on such a channel cost a lot of Flow credit (about 1 credit per second). */
+const FREE_CLIP_MAX = 15;
+/** The mascot greets the viewer / states the promise within this many seconds. */
+const NARRATOR_OPENING_SEC = 60;
+/** Host channels: below this share of image scenes the mascot no longer reads as the channel's narrator. */
+const HOST_MIN_SHARE = 0.15;
+/** Pictures Veo moves badly (same idea as STILL_RE in ai-video-clip-schedule.ts). */
+const CLIP_STILL_RE =
+  /\b(?:text|caption|signboard|calendar|chart|graph|diagram|infographic|numbers|crowd|many people|group of|audience|close-up of (?:the |his |her |their )?hands?|fingers?)\b/i;
+/**
+ * Gap between clip starts per band, in seconds (ai-video-clip-schedule.ts): 1–3 min one every 20–30 s,
+ * 3 min – midpoint one every 45–90 s. A little slack before warning.
+ */
+const CLIP_GAPS = [
+  { untilSec: 180, min: 15, max: 40, label: '1–3 phút (khoảng 20–30 giây một clip)' },
+  { untilSec: Infinity, min: 40, max: 100, label: '3 phút – giữa video (khoảng 45–90 giây một clip)' },
+] as const;
+
 /** Seconds from which a `hold` scene may run long (never inside the clip intro). */
 const holdFromSec = () => Math.max(30, CLIP_INTRO_SEC, clipScheduleMidSec !== null ? CLIP_SCHEDULE_INTRO_SEC : 0);
 
@@ -312,7 +340,75 @@ interface CheckResult {
   stats: ReturnType<typeof paceStats>;
 }
 
-function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: number, partial = false): CheckResult {
+/** True when an image scene shows the channel mascot (host / rare: listed in references; lead: the identity block). */
+function sceneShowsMascot(scene: AiVideoScenePrompt, flow: Flow): boolean {
+  if (scene.type === 'title') return false;
+  if (flow.hostRole) return scene.references?.includes(CHANNEL_MASCOT_CHARACTER_ID) === true;
+  const block = flow.blocks.find(item => item.name === 'MASCOT');
+  return flow.mode === 'mascot' && Boolean(block) && scene.prompt.includes(block!.text);
+}
+
+/**
+ * The mascot as the channel's narrator: it greets the viewer near the start, opens chapters (host) and says
+ * goodbye at the end. The share checks only cap the mascot; without these a video can lose it altogether.
+ * Host: opening and closing are errors, chapter starts and a low share are warnings. Lead / rare: warnings.
+ */
+function narratorSceneIssues(
+  plan: PlanScene[],
+  scenes: AiVideoScenePrompt[],
+  flow: Flow,
+  timed: Timed[],
+  chapterCues: number[],
+  partial: boolean,
+): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const role = flow.hostRole ?? (flow.mode === 'mascot' ? 'lead' : null);
+  if (!role || scenes.length === 0) return { errors, warnings };
+  const shows = scenes.map(scene => sceneShowsMascot(scene, flow));
+  const images = scenes.map((scene, index) => ({ scene, index })).filter(({ scene }) => scene.type !== 'title');
+  // A rare guest may be left out entirely.
+  if (role === 'rare' && !shows.some(Boolean)) return { errors, warnings };
+  const label = role === 'host' ? 'mascot dẫn chuyện' : role === 'rare' ? 'mascot khách mời' : 'mascot';
+  const report = (message: string) => (role === 'host' ? errors : warnings).push(message);
+  const startSec = (index: number) => timed[index]?.startSec ?? Infinity;
+
+  const reachedOpening = !partial || (timed.at(-1)?.startSec ?? 0) >= NARRATOR_OPENING_SEC;
+  if (reachedOpening && !images.some(({ index }) => startSec(index) < NARRATOR_OPENING_SEC && shows[index])) {
+    report(`${label}: ${NARRATOR_OPENING_SEC} giây đầu không có cảnh mascot chào / giới thiệu video (sau hook, ở câu chào hay lời hứa của kênh)`);
+  }
+  if (!partial) {
+    const closing = images.slice(-2);
+    if (closing.length && !closing.some(({ index }) => shows[index])) report(`${label}: 2 cảnh cuối không có mascot (cảnh kết, chào tạm biệt người xem)`);
+  }
+  if (role !== 'host') return { errors, warnings };
+
+  for (const cue of chapterCues) {
+    if (cue === 0) continue;
+    const first = plan.findIndex(scene => scene.from - 1 <= cue && cue <= scene.to - 1);
+    if (first < 0) continue;
+    const opening = images.filter(({ index }) => index >= first).slice(0, 2);
+    if (opening.length === 2 && !opening.some(({ index }) => shows[index])) {
+      warnings.push(`cảnh ${first + 1}: đầu chương mà 2 cảnh đầu không có mascot (mascot mở chương, giới thiệu điều sắp kể)`);
+    }
+  }
+  if (!partial && images.length >= 8) {
+    const count = images.filter(({ index }) => shows[index]).length;
+    if (count / images.length < HOST_MIN_SHARE) {
+      warnings.push(`${label}: chỉ ${count}/${images.length} cảnh có mascot (nên 20–35%): thêm ở đầu chương, đoạn giải thích nghiên cứu, câu mời bình luận / đăng ký`);
+    }
+  }
+  return { errors, warnings };
+}
+
+function checkPlan(
+  plan: PlanScene[],
+  cues: TranscriptCue[],
+  flow: Flow,
+  speed: number,
+  partial = false,
+  chapterCues: number[] = [],
+): CheckResult {
   const errors: string[] = [];
   const warnings: string[] = [];
   const scenes: AiVideoScenePrompt[] = [];
@@ -359,10 +455,17 @@ function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: 
     const entry: AiVideoScenePrompt = { prompt, startTime, endTime };
     // Clip mark (clip schedule): the planner takes marked scenes first and the clip uses this motion.
     const motion = scene.motion?.replace(/\s+/g, ' ').trim() ?? '';
-    if (scene.clip || motion) {
+    // Clip schedule: every scene of the first minute is a clip, so it needs its own motion.
+    const inClipIntro = clipScheduleMidSec !== null && srtTimestampToMs(startTime) / 1_000 / speed < CLIP_SCHEDULE_INTRO_SEC;
+    if (scene.clip || motion || inClipIntro) {
       entry.clip = true;
       if (motion) entry.motionPrompt = motion;
+      else if (inClipIntro) errors.push(`${at(index)}: 0–1 phút mọi cảnh là clip, cần "motion"`);
       else warnings.push(`${at(index)}: "clip" nhưng thiếu "motion": clip sẽ dùng chuyển động chung chung`);
+      // "no text, no letters…" in the style tail is not text in the picture.
+      const affirmed = part.replace(/\b(?:no|without|avoid)\s+(?:[a-z-]+\s+){0,2}?[a-z-]+(?:\s*,\s*(?:no\s+)?[a-z-]+)*/gi, ' ');
+      const still = CLIP_STILL_RE.exec(affirmed)?.[0];
+      if (still) warnings.push(`${at(index)}: cảnh clip có thứ Veo làm chuyển động kém (chữ, lịch, biểu đồ, đông người, cận tay): "${still}"`);
       if (motion && (motion.length < 25 || motion.length > 400)) warnings.push(`${at(index)}: "motion" nên dài 25–400 ký tự`);
       if (/[぀-ヿ㐀-鿿]|[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(motion)) errors.push(`${at(index)}: "motion" phải viết tiếng Anh`);
       if (/\b(?:zoom|pan|camera|dolly)\b/i.test(motion)) warnings.push(`${at(index)}: "motion" nhắc máy quay, app đã tự lo phần máy quay`);
@@ -409,6 +512,16 @@ function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: 
     }
   }
 
+  const narrator = narratorSceneIssues(plan, scenes, flow, onScreen(scenes, speed), chapterCues, partial);
+  errors.push(...narrator.errors);
+  warnings.push(...narrator.warnings);
+
+  // Clip marks without the clip schedule (mascot narrator scenes): jp-psy-motion makes them, each costs credit.
+  if (clipScheduleMidSec === null) {
+    const marked = scenes.filter(scene => scene.clip).length;
+    if (marked > FREE_CLIP_MAX) warnings.push(`${marked} cảnh "clip": quá ${FREE_CLIP_MAX} clip (khoảng 1 credit Flow mỗi giây), chỉ giữ cảnh mở, đầu chương, kết và vài khoảnh khắc mạnh`);
+  }
+
   // A picture changing mid-sentence reads as a jump cut.
   const midSentence = plan
     .map((scene, index) => ({ scene, index }))
@@ -431,7 +544,10 @@ function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: 
   if (holds > Math.ceil(imageCount * HOLD_MAX_SHARE)) errors.push(`${holds} cảnh "hold", tối đa ${Math.ceil(imageCount * HOLD_MAX_SHARE)} (10%)`);
   timed.forEach((entry, index) => {
     const scene = plan[index]!;
-    const rule = band(entry.startSec);
+    const isClip = clipScheduleMidSec !== null && scenes[index]?.clip === true;
+    // Without the clip schedule a marked scene is still sized for its clip (6–10 s), in any band.
+    const isFreeClip = clipScheduleMidSec === null && scenes[index]?.clip === true;
+    const rule = isClip ? CLIP_SCENE_PACE : isFreeClip ? FREE_CLIP_PACE : band(entry.startSec);
     // TTS subtitles split numbers into sub-second fragments ("75", "8"): they ride along, the scene is still one sentence.
     const single =
       cues
@@ -439,13 +555,50 @@ function checkPlan(plan: PlanScene[], cues: TranscriptCue[], flow: Flow, speed: 
         .filter(cue => srtTimestampToMs(cue.endTime) - srtTimestampToMs(cue.startTime) >= 1000).length <= 1;
     const where = `${at(index)} (${clock(entry.startSec)}, ${r1(entry.shownSec)}s)`;
     if (entry.shownSec < HARD_MIN_SEC) errors.push(`${where}: quá ngắn, gộp với câu bên cạnh`);
+    // Only an error when taking the next cue still fits a clip: ASR transcripts with ~3.7 s cues can leave no 7.5–10.5 s cut,
+    // and the app's planner then keeps the short clip too (it never spans past 10 s).
+    else if (isClip && entry.shownSec < CLIP_SCENE_HARD_MIN_SEC && !(cues[scene.to] && entry.shownSec + (srtTimestampToMs(cues[scene.to]!.endTime) - srtTimestampToMs(cues[scene.to]!.startTime)) / 1000 / speed <= CLIP_SCENE_PACE.max))
+      warnings.push(`${where}: ${rule.label} ngắn hơn ${CLIP_SCENE_HARD_MIN_SEC}s nhưng gộp câu sau thì quá ${CLIP_SCENE_PACE.max}s: không cắt tốt hơn được`);
+    else if (isClip && entry.shownSec < CLIP_SCENE_HARD_MIN_SEC) {
+      // The app only swallows the next scene into a short clip when the joined window still fits a clip.
+      const next = timed[index + 1];
+      if (next && scenes[index + 1]?.type !== 'title' && entry.shownSec + next.shownSec <= CLIP_SCENE_PACE.max) {
+        errors.push(`${where}: ${rule.label} ngắn hơn ${CLIP_SCENE_HARD_MIN_SEC}s, gộp câu sau vào cảnh này (không thì app nuốt ảnh cảnh sau vào clip)`);
+      } else warnings.push(`${where}: clip chỉ dài ${r1(entry.shownSec)}s (gộp với cảnh sau sẽ quá ${CLIP_SCENE_PACE.max}s nên app để clip ngắn)`);
+    }
     else if (entry.shownSec < rule.min) warnings.push(`${where}: ngắn hơn ${rule.min}s của đoạn ${rule.label}`);
-    const max = scene.hold && entry.startSec >= holdFromSec() ? HOLD_MAX_SEC : rule.max;
+    const max = scene.hold && !isClip && entry.startSec >= holdFromSec() ? HOLD_MAX_SEC : rule.max;
     if (entry.shownSec > max) {
       if (single) warnings.push(`${where}: một câu dài hơn ${max}s, không cắt giữa câu được; cân nhắc viết lại câu ngắn hơn`);
       else errors.push(`${where}: dài hơn ${max}s cho đoạn ${rule.label}${scene.hold ? ' (kể cả hold)' : ''}, tách thành 2–3 ảnh`);
     }
   });
+
+  // Clip spacing under the schedule: thinning out after the all-clip first minute.
+  if (clipScheduleMidSec !== null) {
+    const mid = clipScheduleMidSec;
+    const clipStarts = timed
+      .map((entry, index) => ({ sec: entry.startSec, index }))
+      .filter(({ index }) => scenes[index]?.clip === true);
+    let last = clipStarts.filter(({ sec }) => sec < CLIP_SCHEDULE_INTRO_SEC).pop()?.sec ?? 0;
+    for (const { sec, index } of clipStarts.filter(({ sec }) => sec >= CLIP_SCHEDULE_INTRO_SEC)) {
+      const gap = sec - last;
+      const where = `${at(index)} (${clock(sec)})`;
+      if (sec < mid) {
+        const rule = CLIP_GAPS.find(entry => sec < entry.untilSec)!;
+        if (gap < rule.min) warnings.push(`${where}: clip cách clip trước ${r1(gap)}s, dày hơn nhịp ${rule.label}`);
+      } else if (gap < 45) warnings.push(`${where}: nửa sau chỉ clip ở đầu chương, cách nhau ít nhất 45s (đang ${r1(gap)}s)`);
+      last = sec;
+    }
+    // Stretches before the midpoint with no clip mark: the app then guesses clips from prompt words.
+    const lastSec = partial ? (timed[timed.length - 1]?.startSec ?? 0) : mid;
+    let prev = clipStarts.filter(({ sec }) => sec < CLIP_SCHEDULE_INTRO_SEC).pop()?.sec ?? CLIP_SCHEDULE_INTRO_SEC;
+    for (const sec of [...clipStarts.map(({ sec }) => sec).filter(sec => sec >= CLIP_SCHEDULE_INTRO_SEC && sec < mid), Math.min(mid, lastSec)]) {
+      const rule = CLIP_GAPS.find(entry => prev < entry.untilSec)!;
+      if (sec - prev > rule.max) warnings.push(`${clock(prev)}–${clock(sec)}: ${r1(sec - prev)}s không có cảnh "clip", nhịp ${rule.label}`);
+      prev = sec;
+    }
+  }
 
   // Adjacent pictures that are really the same picture.
   for (let i = 1; i < scenes.length; i += 1) {
@@ -572,6 +725,13 @@ async function info() {
         `- Người: ${plan.people}`,
         `- Mascot: ${plan.mascot}`,
         `- Vì sao: ${plan.why}`,
+        `- Cảnh mascot dẫn chuyện (CLI kiểm): ${
+          plan.mascotRole === 'host'
+            ? `chào / lời hứa trong ${NARRATOR_OPENING_SEC} giây đầu (LỖI nếu thiếu), mở mỗi chương (NHẮC), mở đoạn giải thích nghiên cứu bằng ẩn dụ, câu mời bình luận / đăng ký, cảnh kết (LỖI nếu thiếu); tổng 20–35% cảnh (NHẮC dưới ${Math.round(HOST_MIN_SHARE * 100)}%).`
+            : plan.mascotRole === 'rare'
+              ? `nếu có mascot thì chỉ cảnh chào trong ${NARRATOR_OPENING_SEC} giây đầu và cảnh kết.`
+              : `mascot là nhân vật chính; câu chào trong ${NARRATOR_OPENING_SEC} giây đầu, câu mời bình luận / đăng ký và cảnh kết là mascot nhìn về người xem (NHẮC nếu thiếu).`
+        }`,
       ].join('\n')
     : '';
   fs.writeFileSync(
@@ -625,7 +785,8 @@ async function check(partial = false): Promise<{ ref: VideoRef; result: CheckRes
   const flow = await resolveFlow(ref);
   const speed = audioSpeed(ref);
   useClipSchedule(ref, srtTimestampToMs(cues.at(-1)!.endTime) / 1000 / speed);
-  const result = checkPlan(loadPlan(ref, extra), cues, flow, speed, partial);
+  const chapterCues = [...chapterStarts(ref.dir, cues).keys()];
+  const result = checkPlan(loadPlan(ref, extra), cues, flow, speed, partial, chapterCues);
   if (partial) console.log(`(kiểm một phần: tới câu ${loadPlan(ref, extra).at(-1)?.to}/${cues.length}, cảnh cuối chưa tính độ dài)`);
   else writeJson(path.join(workDir(ref), 'check.json'), { checkedAt: new Date().toISOString(), passed: result.passed, errors: result.errors, warnings: result.warnings, stats: result.stats, hash: planHash(result.scenes) });
   const s = result.stats;

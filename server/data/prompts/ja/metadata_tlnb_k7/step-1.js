@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Bright, airy, clean Japanese home with lots of light (tidy living room, entrance, closet), or a before / after split of a cluttered and a tidy room. Big bold text; key line in a red or teal #14A3A3 box with white text, numbers huge in yellow or red. Red arrows allowed. Bottom-right corner clear.
+Bright, airy, clean Japanese home with lots of light (tidy living room, entrance, closet), or a before / after split of a cluttered and a tidy room. Big bold text; key line in red or teal #14A3A3 with a thick white inner outline and black outer outline, NO box, strip or band behind any text; numbers huge in yellow or red. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ trên – hình – chữ dưới, hoặc ảnh chia đôi trước / sau. Con số của danh sách to nhất (20選, 10選). Thiết bị: ô 「？」 che việc then chốt, câu bỏ lửng 「ほとんどが…」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ trên – hình – chữ dưới, hoặc ảnh chia đôi trước / sau. Con số của danh sách to nhất (20選, 10選). Thiết bị: ô 「？」 che việc then chốt, câu bỏ lửng 「ほとんどが…」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -31,12 +31,12 @@ K7-P1. Danh sách đồ phải bỏ trước một mốc
 K7-P2. Người nhà luôn sạch + 「ほとんどが」
    Dùng khi: nội dung mô tả thói quen của người nhà luôn gọn.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): いつも家が綺麗な人 / 部屋がきれいな人の共通点｜ほとんどが…
-   Composition thumbnail: TOP line = 「いつも家が綺麗な人」, the mascot wiping a mirror in a bright tidy room, BOTTOM = 「ほとんどが…」 in a yellow box.
+   Composition thumbnail: TOP line = 「いつも家が綺麗な人」, the mascot wiping a mirror in a bright tidy room, BOTTOM = 「ほとんどが…」 in yellow with a very thick black outline, no box behind it.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng 「ほとんどが…」.
 K7-P3. Trước / sau + ô bí mật
    Dùng khi: nội dung chỉ ra một việc then chốt làm nhà gọn lại.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 部屋が片付けられない人は〇〇するときれいになります
-   Composition thumbnail: Split frame: left a cluttered room with a worried mascot, right the same room tidy with a happy mascot, a red box with 「？」 between them. TOP = 「片付けられない人は」, BOTTOM = 「〇〇するときれいになる」.
+   Composition thumbnail: Split frame: left a cluttered room with a worried mascot, right the same room tidy with a happy mascot, a huge red 「？」 with a thick white and black outline (no box) between them. TOP = 「片付けられない人は」, BOTTOM = 「〇〇するときれいになる」.
    Luật thumbnail riêng: Không chê người bừa bộn; việc then chốt phải có trong transcript.
 K7-A. Danh sách 「捨てないと…」
    Dùng khi: nội dung liệt kê đồ nên bỏ / giữ.
@@ -56,7 +56,7 @@ K7-C. Chân dung 「いつも家が綺麗な人」
 K7-D. Câu bỏ lửng
    Dùng khi: nội dung về một kiểu người bừa / gọn.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 実は、片付けが苦手な人ほど… / 人生大逆転は片付けから始まる理由
-   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in a solid black box that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; one thick red arrow points at the mascot or the key prop.
+   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in white with a very thick black outline (no box behind it) that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; a thick red arrow at the mascot or the key prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng câu (kết bằng 「は…」「ほとんどが…」) vì đây là kiểu thumbnail CTR cao nhất; nhưng chủ thể phải cụ thể (sai: 「その理由は…」). Được giữ cụm chủ thể của title.
 
 ====================================================

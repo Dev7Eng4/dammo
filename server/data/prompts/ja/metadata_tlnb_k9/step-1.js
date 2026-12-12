@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Warm golden memory glow: soft light, nostalgic family scenes (parent mascot with a small child mascot, family dining table, entrance with a suitcase), floating faint memory frames in the background. Text white or yellow with a thick dark outline on semi-transparent dark strips; 『これ』 in quote brackets in red. Red arrows allowed. Bottom-right corner clear.
+Warm golden memory glow: soft light, nostalgic family scenes (parent mascot with a small child mascot, family dining table, entrance with a suitcase), floating faint memory frames in the background. Text white or yellow sitting directly on the illustration with NO strip, band or box behind it, very thick dark outline plus a soft drop shadow; 『これ』 in quote brackets in red. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng. Dòng trên = vai trò và thời điểm (「子どもは親の愛より」「息子が結婚したら」), dòng dưới = 『これ』 hay mệnh lệnh ※ (「※『これ』はやめなさい」「一生覚えています」). Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng. Dòng trên = vai trò và thời điểm (「子どもは親の愛より」「息子が結婚したら」), dòng dưới = 『これ』 hay mệnh lệnh ※ (「※『これ』はやめなさい」「一生覚えています」). Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -41,7 +41,7 @@ K9-P3. Người cha mẹ con muốn gặp
 K9-A. 「これ」 con cái nhớ mãi
    Dùng khi: nội dung về điều con cái nhớ / cảm nhận từ cha mẹ.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 子どもは親の愛よりも「これ」を一生覚えている / 子どもの記憶に残るのは、親の愛情よりも「これ」だった
-   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a thick red arrow points at the hidden prop.
+   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a red arrow at the hidden prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được nhấn 「これ」 kèm danh từ bối cảnh rõ (ai, ở đâu, khi nào); title và description không tiết lộ luôn 「これ」 là gì.
 K9-B. Mệnh lệnh 「やめなさい」
    Dùng khi: nội dung khuyên cha mẹ ngừng một hành vi.

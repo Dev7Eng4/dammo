@@ -2,6 +2,7 @@ import { sceneClipRelativePath, sceneFileBaseName } from './ai-video-scene-files
 import fs from 'node:fs';
 import path from 'node:path';
 import { srtTimestampToMs } from '../../../../infrastructure/subtitle/srt-utils.js';
+import { withFlowJobLock } from '../../../llm-browser/flow/flow-job-lock.js';
 import { generateVideosFromImagesWithFailover } from '../../../llm-browser/flow/flow-profile-failover.js';
 import { chromeProfilesService } from '../../../chrome-profiles/chrome-profiles.service.js';
 import { closeChromeProfiles } from '../../../chrome-profiles/chrome-profile.runner.js';
@@ -159,16 +160,18 @@ export async function makeSceneClipFiles(input: MakeSceneClipFilesInput): Promis
   } else if (provider === 'meta') {
     failed = (await generateVideosFromImagesWithMeta(jobs, batchOptions)).failed;
   } else {
-    const mains = chromeProfilesService.listProfilesForLlm('video', 'flow');
-    try {
-      const result = await generateVideosFromImagesWithFailover(jobs, { outputDir }, {
-        onProfileSwitch: (from, to, remaining) => input.onProfileSwitch?.(from.name, to.name, remaining),
-      });
-      failed = result.failed;
-    } finally {
-      // Settings-only check mode leaves Chrome open on the Flow prompt bar.
-      if (!FLOW_VIDEO_SETTINGS_ONLY) await closeChromeProfiles(mains.map(profile => profile.id));
-    }
+    failed = await withFlowJobLock('flow scene clips', async () => {
+      const mains = chromeProfilesService.listProfilesForLlm('video', 'flow');
+      try {
+        const result = await generateVideosFromImagesWithFailover(jobs, { outputDir }, {
+          onProfileSwitch: (from, to, remaining) => input.onProfileSwitch?.(from.name, to.name, remaining),
+        });
+        return result.failed;
+      } finally {
+        // Settings-only check mode leaves Chrome open on the Flow prompt bar.
+        if (!FLOW_VIDEO_SETTINGS_ONLY) await closeChromeProfiles(mains.map(profile => profile.id));
+      }
+    });
     if (FLOW_VIDEO_SETTINGS_ONLY) return { provider, made: [], failed, settingsOnly: true };
   }
 

@@ -10,6 +10,7 @@ import type { FlowGenerateImageOptions } from './flow.types.js';
 import { AppError } from '../../../shared/http/errors.js';
 import { emitDetailLog } from '../../video-production/shared/video-log.js';
 import { generateImageWithFailover } from './flow-profile-failover.js';
+import { withFlowJobLock } from './flow-job-lock.js';
 
 export { FLOW_MAX_RETRIES };
 
@@ -56,7 +57,11 @@ export interface FlowRetrySuccess {
   savedPath: string;
 }
 
-export async function runWithFlowRetries(options: RunWithFlowRetriesOptions): Promise<FlowRetrySuccess> {
+export function runWithFlowRetries(options: RunWithFlowRetriesOptions): Promise<FlowRetrySuccess> {
+  return withFlowJobLock(options.logPrefix ?? 'flow retry', () => runWithFlowRetriesUnlocked(options));
+}
+
+async function runWithFlowRetriesUnlocked(options: RunWithFlowRetriesOptions): Promise<FlowRetrySuccess> {
   const {
     profileId,
     profileName,

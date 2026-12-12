@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Calm, cozy, softly lit scenes with plenty of empty space: train window, quiet cafe, travel street, a room with a lamp; warm or blue-hour palette. Text large, white or yellow with a soft dark outline, or black text on a pale background; the key word in yellow or red. A small red arrow at the mascot allowed. Bottom-right corner clear.
+Calm, cozy, softly lit scenes with plenty of empty space: train window, quiet cafe, travel street, a room with a lamp; warm or blue-hour palette. Text large, white or yellow with a soft dark outline, or black text on a pale background; the key word in yellow or red. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ thành khối lớn ở một bên, mascot MỘT MÌNH ở bên kia (cụm này mascot một mình là đúng chủ đề, không bị coi là kiểu thumbnail yếu). Dòng cuối thường bỏ lửng 「ほとんどが…」 hay chốt 「隠された過去」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ thành khối lớn ở một bên, mascot MỘT MÌNH ở bên kia (cụm này mascot một mình là đúng chủ đề, không bị coi là kiểu thumbnail yếu). Dòng cuối thường bỏ lửng 「ほとんどが…」 hay chốt 「隠された過去」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -41,7 +41,7 @@ K10-P3. Đặc điểm người thích một mình N選
 K10-A. Câu bỏ lửng 「実は一人で〜できる人は」
    Dùng khi: nội dung về một hoạt động làm một mình.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 実は、一人で旅行できる人は… / 一人で旅行に行ける人に隠されたすごい特徴6選
-   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in a solid black box that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; one thick red arrow points at the mascot or the key prop.
+   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in white with a very thick black outline (no box behind it) that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; a thick red arrow at the mascot or the key prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng câu (kết bằng 「は…」「ほとんどが…」) vì đây là kiểu thumbnail CTR cao nhất; nhưng chủ thể phải cụ thể (sai: 「その理由は…」). Được giữ cụm chủ thể của title.
 K10-B. Khen điểm bị che giấu
    Dùng khi: nội dung nói thích một mình là năng lực / mạnh mẽ.
@@ -51,7 +51,7 @@ K10-B. Khen điểm bị che giấu
 K10-C. 「これ」 làm một mình
    Dùng khi: có một việc then chốt làm một mình.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 「これ」を一人でしているなら、あなたの知能は思っている以上に高い / 一人の時間に「これ」をする人は人生後半で強い
-   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a thick red arrow points at the hidden prop.
+   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a red arrow at the hidden prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được nhấn 「これ」 kèm danh từ bối cảnh rõ (ai, ở đâu, khi nào); title và description không tiết lộ luôn 「これ」 là gì.
 K10-D. Danh sách tài năng
    Dùng khi: nội dung liệt kê đặc điểm / tài năng.

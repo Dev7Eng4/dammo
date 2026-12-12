@@ -80,7 +80,9 @@
   },
   "delete": {
     "title": "Xóa email?",
-    "body": "Bạn có chắc muốn xóa email <email>{{email}}</email>? Thao tác này không thể hoàn tác."
+    "body": "Bạn có chắc muốn xóa email <email>{{email}}</email>? Thao tác này không thể hoàn tác.",
+    "titleMany": "Xóa {{count}} email?",
+    "bodyMany": "Bạn có chắc muốn xóa <email>{{count}} email</email> đã chọn? Thao tác này không thể hoàn tác."
   },
   "toast": {
     "deleteSuccess": "Đã xóa email \"{{email}}\"",
@@ -89,6 +91,8 @@
     "importSuccess": "Đã import {{count}} email",
     "importPartial": "Đã bỏ qua {{skipped}} dòng",
     "gmailLoginSuccess": "Đã mở GPM profile và đăng nhập \"{{email}}\" (giữ profile đang mở)",
-    "gmailLoginError": "Đăng nhập Gmail thất bại"
+    "gmailLoginError": "Đăng nhập Gmail thất bại",
+    "deleteManySuccess": "Đã xóa {{count}} email",
+    "deleteManyFailed": "{{count}} email không xóa được: {{error}}"
   }
 }

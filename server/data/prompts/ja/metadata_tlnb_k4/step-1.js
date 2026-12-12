@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Dark purple-to-navy background with neon glow, glowing brains or tier diagrams; high contrast. Big text with very thick outline in white, red and yellow #FFD400, no strips needed on the dark background. Mascot lit by the glow. Red arrows allowed. Bottom-right corner clear.
+Dark purple-to-navy background with neon glow, glowing brains or tier diagrams; high contrast. Big text with very thick outline in white, red and yellow #FFD400, no strips needed on the dark background. Mascot lit by the glow. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ lớn 2 đến 3 dòng, có thể đặt trên và dưới hoặc thành khối một bên. Thiết bị đặc trưng của cụm: thang bậc / sơ đồ IQ (IQ70 / IQ100 / IQ130), hai thế giới đối lập chia đôi khung, câu hỏi 「あなたはどの階層ですか？」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ lớn 2 đến 3 dòng, có thể đặt trên và dưới hoặc thành khối một bên. Thiết bị đặc trưng của cụm: thang bậc / sơ đồ IQ (IQ70 / IQ100 / IQ130), hai thế giới đối lập chia đôi khung, câu hỏi 「あなたはどの階層ですか？」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -46,7 +46,7 @@ K4-A. Tầng bậc IQ
 K4-B. Chân dung 「※本当に頭がいい人です」
    Dùng khi: nội dung mô tả hành vi / cách nghĩ của người thông minh.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 本当に頭がいい人が無意識にやっていること / この覚え方をしている人は本当に頭がいい
-   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in a solid black box that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; one thick red arrow points at the mascot or the key prop.
+   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in white with a very thick black outline (no box behind it) that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; a thick red arrow at the mascot or the key prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng câu (kết bằng 「は…」「ほとんどが…」) vì đây là kiểu thumbnail CTR cao nhất; nhưng chủ thể phải cụ thể (sai: 「その理由は…」). Được giữ cụm chủ thể của title.
 K4-C. Đối lập hai kiểu tư duy
    Dùng khi: có so sánh hai kiểu người.

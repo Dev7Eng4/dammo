@@ -40,6 +40,15 @@ export function updateChromeProfileLlms(id: string, payload: UpdateChromeProfile
   });
 }
 
+/** Rest a profile for Muse by hand for `hours` hours (one media). */
+export function setChromeProfileMuseRest(id: string, media: MuseMediaKind, hours: number) {
+  return fetchJson<{ item: ChromeProfile }>(`${API_V1}/chrome-profiles/${id}/muse-rest`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ media, hours }),
+  });
+}
+
 /** End a Muse rest early (one media, or both). */
 export function clearChromeProfileMuseRest(id: string, media?: MuseMediaKind) {
   const query = media ? `?media=${media}` : '';

@@ -4,6 +4,8 @@ import { Button, Modal } from '../ui';
 interface DeleteMailAccountConfirmModalProps {
   open: boolean;
   email: string;
+  /** Emails being deleted; above 1 the dialog names the count instead of one address. */
+  count?: number;
   deleting?: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -12,6 +14,7 @@ interface DeleteMailAccountConfirmModalProps {
 export function DeleteMailAccountConfirmModal({
   open,
   email,
+  count = 1,
   deleting,
   onClose,
   onConfirm,
@@ -22,7 +25,7 @@ export function DeleteMailAccountConfirmModal({
     <Modal
       open={open}
       onClose={deleting ? () => undefined : onClose}
-      title={t('delete.title')}
+      title={count > 1 ? t('delete.titleMany', { count }) : t('delete.title')}
       className="max-w-sm"
       footer={
         <>
@@ -37,9 +40,9 @@ export function DeleteMailAccountConfirmModal({
     >
       <p className="text-sm text-neutral-300">
         <Trans
-          i18nKey="delete.body"
+          i18nKey={count > 1 ? 'delete.bodyMany' : 'delete.body'}
           ns="mail"
-          values={{ email }}
+          values={{ email, count }}
           components={{
             email: <span className="font-medium text-neutral-100" />,
           }}

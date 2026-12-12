@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   clearChromeProfileMuseRest,
+  setChromeProfileMuseRest,
   deleteChromeProfile,
   fetchChromeProfiles,
   openChromeProfile,
@@ -132,6 +133,17 @@ export function ChromeProfilesPage() {
     }
   }
 
+  async function handleSetMuseRest(id: string, media: MuseMediaKind, hours: number) {
+    try {
+      const { item } = await setChromeProfileMuseRest(id, media, hours);
+      setProfiles((current) => current.map((profile) => (profile.id === id ? item : profile)));
+      const until = item.museRest?.[media]?.until;
+      toast.success(t('chrome.toast.museRestSet', { time: until ? new Date(until).toLocaleString() : '' }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('chrome.toast.museRestSetError'));
+    }
+  }
+
   async function handleConfirmDelete() {
     if (deleteTargets.length === 0 || deleting) return;
     const targets = deleteTargets;
@@ -212,6 +224,7 @@ export function ChromeProfilesPage() {
               onSelect={handleRowClick}
               onLlmChange={handleLlmChange}
               onClearMuseRest={(id, media) => void handleClearMuseRest(id, media)}
+              onSetMuseRest={(id, media, hours) => void handleSetMuseRest(id, media, hours)}
               checkedIds={checkedIds}
               onToggleChecked={toggleChecked}
               onToggleAllChecked={toggleAllChecked}

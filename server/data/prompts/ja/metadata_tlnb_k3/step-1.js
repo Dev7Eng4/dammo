@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Warm, realistic-illustrated Japanese senior home (kitchen table with a household account book, supermarket, small apartment), soft daylight. The money number is the hero: the yen amount from the transcript drawn huge in red #D7263D or yellow with a thick outline (e.g. 月8万円). Text on semi-transparent dark strips or solid boxes (deep green #1E8A4C or red with white text). Red arrows allowed. Bottom-right corner clear.
+Warm, realistic-illustrated Japanese senior home (kitchen table with a household account book, supermarket, small apartment), soft daylight. The money number is the hero: the yen amount from the transcript drawn huge in red #D7263D or yellow with a thick outline (e.g. 月8万円). The text sits directly on the illustration with NO strip, band, box or panel behind it, very thick black outline plus a soft drop shadow; accent words in deep green #1E8A4C or red with a white inner outline. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng; con số tiền là chữ to nhất ảnh khi transcript có con số. Dòng trên = hoàn cảnh (「同じ年金8万円」「年金を聞いてくる友人に」), dòng dưới = kết quả hay lời chốt (「お金に困らない」「笑って返した一言」「50代で避けるべき9つのこと」). Đối lập hai người (một mascot thoải mái, một mascot lo âu) khi so sánh hai kiểu sống. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng; con số tiền là chữ to nhất ảnh khi transcript có con số. Dòng trên = hoàn cảnh (「同じ年金8万円」「年金を聞いてくる友人に」), dòng dưới = kết quả hay lời chốt (「お金に困らない」「笑って返した一言」「50代で避けるべき9つのこと」). Đối lập hai người (một mascot thoải mái, một mascot lo âu) khi so sánh hai kiểu sống. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -36,7 +36,7 @@ K3-P2. Đối lập hai kiểu tuổi già
 K3-P3. Cảnh báo 隠れ貧困 + danh sách
    Dùng khi: nội dung liệt kê thói quen làm mất tiền tuổi già.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 実はもう隠れ貧困！50代が今すぐ捨てるべき習慣9選！老後資金を失う人の共通点とは？
-   Composition thumbnail: TOP line = 「実はそれ、隠れ貧困」 style warning with the key word in a red box. Mascot surprised holding an empty wallet in a supermarket. BOTTOM = 「50代で避けるべき9つのこと」 with the number in yellow.
+   Composition thumbnail: TOP line = 「実はそれ、隠れ貧困」 style warning with the key word extra large in red with a white inner outline and black outer outline, no box behind it. Mascot surprised holding an empty wallet in a supermarket. BOTTOM = 「50代で避けるべき9つのこと」 with the number in yellow.
    Luật thumbnail riêng: Cảnh báo cụ thể, không hù doạ; số mục đúng transcript.
 K3-P4. Một câu nói giữa đời thường
    Dùng khi: nội dung có một tình huống giao tiếp về tiền (bị hỏi lương hưu, bị khoe khoang) và câu đáp khéo.
@@ -51,12 +51,12 @@ K3-A. Danh sách 「vẫn để dành được」
 K3-B. Câu bỏ lửng
    Dùng khi: nội dung mô tả kiểu người mất tiền / giữ được tiền.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 実は、50代で資産を失う人に共通する危険なサイン / 老後にお金で困らない人、実はこんな人です
-   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in a solid black box that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; one thick red arrow points at the mascot or the key prop.
+   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in white with a very thick black outline (no box behind it) that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; a thick red arrow at the mascot or the key prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng câu (kết bằng 「は…」「ほとんどが…」) vì đây là kiểu thumbnail CTR cao nhất; nhưng chủ thể phải cụ thể (sai: 「その理由は…」). Được giữ cụm chủ thể của title.
 K3-C. 「これ」 bí mật
    Dùng khi: có một khoản / thói quen then chốt.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 年金生活で「これ」だけは削ってはいけない / 通帳に「この金額」があれば老後は安心
-   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a thick red arrow points at the hidden prop.
+   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a red arrow at the hidden prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được nhấn 「これ」 kèm danh từ bối cảnh rõ (ai, ở đâu, khi nào); title và description không tiết lộ luôn 「これ」 là gì.
 K3-D. Hệ quả
    Dùng khi: nội dung cảnh báo hậu quả của một thói quen.

@@ -27,17 +27,19 @@ Format mascot thắng nhất ngách là **mascot "đầu tròn trắng"**. Nó x
 **Giữ (vì sao thắng):**
 1. **Mặt cực giản, đọc được ở cỡ bìa nhỏ:** mắt chấm hoặc vạch cong, miệng nhỏ, không mũi hoặc mũi rất nhỏ, má hồng nhẹ. Biểu cảm phải rõ khi bìa chỉ rộng 160 px.
 2. **Không có tuổi cụ thể, gần như không có giới:** người xem 50–70 tự soi mình vào được. Tuổi được gợi bằng **trang phục và phụ kiện** (cardigan len, yukata, khăn choàng, kính tròn), không bằng nếp nhăn.
-3. **Thân tỉ lệ người lớn thon, khoảng 3,5–4 đầu**, tay có ngón đơn giản. Nhờ vậy mascot làm được việc đời thường trong cảnh: rót trà, ngủ trong futon, lái xe, ngồi hiên. Mascot chibi 2 đầu tay tròn không cầm nắm được và trông như đồ chơi trẻ con.
+3. **Thân tỉ lệ người lớn thon, khoảng 3,5–4 đầu** (vai host 4–5 đầu), tay có ngón đơn giản. Nhờ vậy mascot làm được việc đời thường trong cảnh: rót trà, ngủ trong futon, lái xe, ngồi hiên. Mascot chibi 2 đầu tay tròn không cầm nắm được và trông như đồ chơi trẻ con.
 4. **Nét vẽ hợp cảnh màu nước:** viền mảnh nâu đậm, tô mềm, có chút sắc độ. Cảnh thắng là tranh màu nước phòng Nhật, ánh vàng chiều hoặc trăng đêm. Mascot tô phẳng kiểu vector trên nền trơn là dạng thua (v8mE1P-3ERs: 9 view/giờ).
-5. **Đổi vai bằng quần áo:** thiết kế gốc phải đơn giản để sau này vẽ thêm vợ hoặc chồng, cháu, bạn bằng cách đổi áo, tóc, phụ kiện mà vẫn nhận ra cùng một "loài" nhân vật.
+5. **Đổi vai bằng quần áo (chỉ vai lead):** thiết kế gốc phải đơn giản để sau này vẽ thêm vợ hoặc chồng, cháu, bạn bằng cách đổi áo, tóc, phụ kiện mà vẫn nhận ra cùng một "loài" nhân vật. Vai host thì ngược lại: mascot không bao giờ có bản vợ, chồng hay con cháu, vì người trong truyện do app vẽ thành người.
 6. **Biểu cảm đủ hai đầu:** dịu (nhắm mắt thư thái, mỉm cười) cho cảnh trong video, và **mạnh** (há miệng cười, đổ mồ hôi, ngạc nhiên tròn mắt) cho bìa. Bìa thắng có mascot chiếm 1/3–1/2 khung với biểu cảm phóng đại.
-7. **Phải nằm ngủ được:** format 寝ながら聴く 1–2 giờ dùng một ảnh tĩnh mascot ngủ trong futon cả video mà vẫn 1.000–2.000 view/giờ. Ở các cụm hợp format này (K2, K5, K6, K10, K11), **một trong 5 tư thế phải là nằm ngủ nghiêng, mắt nhắm** (`lying asleep on the side, eyes closed, peaceful`).
+7. **Phải nằm ngủ được:** format 寝ながら聴く 1–2 giờ dùng một ảnh tĩnh mascot ngủ trong futon cả video mà vẫn 1.000–2.000 view/giờ. Ở các cụm gánh format này (K2, K10, K11), **một trong 5 tư thế phải là nằm ngủ nghiêng, mắt nhắm** (`lying asleep on the side, eyes closed, peaceful`; K11 thêm `on a futon, dignified`). K5, K6 cũng là vai lead và đã có tư thế ngủ trong file cụm: giữ được, không bắt buộc.
+8. **Đúng là người 50–70 tuổi, không trẻ con hoá:** trang phục và đồ vật của người lớn tuổi Nhật (cardigan, áo len, gile len, khăn choàng, mũ vải, kính đọc sách, sổ tay, tách trà, bình giữ nhiệt, túi vải). Không hoodie, tai nghe, ba lô, giày thể thao sặc sỡ, điện thoại chơi game; không thân tròn 2 đầu, không mầm cây hay đốm sáng kiểu nhân vật thiếu nhi. Tính cách điềm đạm, lịch sự; người xem phải thấy mascot "ngang hàng" với mình, không phải đứa cháu hay đồ chơi.
 
 **Tránh:**
 - **Bất kỳ biến thể "quả cầu trắng má hồng"** (đầu trắng trơn, mắt chấm, má hồng): đã bão hoà, người xem tưởng là kênh khác.
 - Các kiểu đã phổ biến khác: đầu tròn màu cam, người que trắng, người 3D đen không mặt (đã có kênh K8 dùng), nhân vật có bản quyền.
 - Tô phẳng vector không sắc độ.
 - Đường viền đen dày kiểu sticker trẻ em.
+- Trông như thiếu niên hay nhân viên văn phòng trẻ (xem luật 8).
 - Dấu hiệu tuổi chế giễu: lưng còng quá mức, gậy, răng giả.
 
 **Cách tạo khác biệt mà vẫn giữ luật:** đổi **hình đầu và chất liệu**, giữ mặt giản. Ví dụ:
@@ -57,43 +59,46 @@ Bước đầu tiên: tra vai của cụm, rồi thiết kế theo đúng mục 
 Mascot đóng vai người xem trong gần như mọi cảnh. Theo đủ "Luật thắng" ở trên.
 - Phải làm được việc đời thường một mình: rót trà, đi dạo, nằm ngủ, ngồi tàu.
 - K2, K10, K11: một trong 5 tư thế phải là nằm ngủ nghiêng (format 寝ながら).
-- K11: trang nghiêm, tỉ lệ người thật, không dễ thương.
+- K11: trang nghiêm, tỉ lệ người thật, không dễ thương. Vì mascot đóng vai người xem, ưu tiên một người già bình thường đã buông bỏ lo âu (nhìn nghiêng, từ phía sau, hay mặt hiền) hơn một vị sư: người xem không phải nhà sư.
 
 ### Vai `host` (K1, K3, K4, K8, K9): mascot dẫn chuyện bên cạnh dàn người anime
 Cảnh truyện do app vẽ **người Nhật có mặt thật** (dàn nhân vật tham chiếu riêng mỗi video). Mascot chỉ xuất hiện khoảng 1 cảnh trong 4: mở video, đầu chương, giải thích nghiên cứu bằng một ẩn dụ đơn giản, kết video, và góc bìa. Thiết kế phải:
 1. **Đứng cạnh người anime mà không lạc tông:** cùng kiểu nét anime ấm (viền mảnh nâu đậm, tô cel mềm), không chibi 2 đầu, không đồ chơi. Thân khoảng 4–5 đầu để đứng cạnh người cao 6–7 đầu mà vẫn hợp.
 2. **Nhìn là biết "người dẫn", không lẫn với nhân vật truyện:** không phải người già bình thường (người xem sẽ tưởng là ông Sato trong truyện). Dùng hình thể không phải người hoặc nửa người (cú, mèo, hạt giống, ngọn đèn lồng có mặt, cuốn sổ biết nói…) kèm một món "nghề dẫn": kính, sổ tay, cây bút, cây chỉ nhỏ.
-3. **Tư thế của người dẫn** (thay 5 tư thế mặc định): `polite bow to greet the viewer`, `presenting with one open palm`, `pointing at a small blank board`, `holding an open notebook and thinking`, `waving goodbye`.
-4. **Biểu cảm**: đủ dịu (mỉm cười, gật gù) cho cảnh dẫn, và một biểu cảm mạnh cho bìa.
-5. K4: dáng "trí thức" (kính, áo vest hoặc khăn), nổi trên nền navy / tím. K8: điềm tĩnh, che chở, màu lạnh; không bao giờ giống "người khó chịu". K3: gọn gàng, đáng tin (gợi sổ tiết kiệm, không gợi giàu sang).
+3. **Tư thế của người dẫn** (thay 5 tư thế mặc định): `polite bow to greet the viewer`, `presenting with one open palm`, `pointing up with one finger to explain`, `holding an open notebook and thinking`, `waving goodbye`. Món đồ đặc trưng nên là thứ người dẫn cầm khi nói (sổ tay, cây bút, cây chỉ nhỏ) để tư thế cầm sổ không thêm đạo cụ lạ.
+4. **Biểu cảm của người dẫn**, không phải của người trong truyện (không hurt, lonely, regretful, forced smile): đủ dịu cho cảnh dẫn (mỉm cười chào, gật gù, suy nghĩ, chỉ ra điều quan trọng, an ủi) và **một** biểu cảm mạnh cho bìa (tròn mắt ngạc nhiên há miệng, hoặc giật mình đổ mồ hôi). File cụm host đã ghi sẵn bộ 6 biểu cảm này.
+5. K4: dáng "trí thức" (kính, áo vest hoặc khăn), nổi trên nền navy / tím. K8: điềm tĩnh, che chở, màu ấm hiền; không bao giờ giống "người khó chịu", cũng không phải nạn nhân trong truyện. K3: gọn gàng, đáng tin (gợi sổ tiết kiệm, không gợi giàu sang). K1, K9: ấm áp, như người kể chuyện bên lò sưởi.
+6. **Hợp người xem lớn tuổi:** hình thể gợi sự hiền, đáng tin, có tuổi (cú đeo kính, mèo già mặc gile len, đèn lồng giấy có mặt, ấm trà có mặt…); không là con thú non hay nhân vật thiếu nhi. Ở Nhật cú (ふくろう, đọc như 不苦労 "không khổ") là hình may mắn quen với người lớn tuổi.
 
 `{BODY}` cho vai host: `a non-human or half-human presenter character about 4 to 5 heads tall in warm Japanese anime line art (thin dark-brown outlines, soft cel shading) so it can stand next to anime people, expressive simple face, hands that can hold a notebook and point`.
 
 ### Vai `rare` (K7): gần như không dùng mascot
-Video K7 dẫn bằng người và đồ vật. Nói với người dùng là **kênh K7 có thể không cần mascot**. Nếu họ vẫn muốn (cho avatar, bìa), làm như vai host nhưng đơn giản hơn: chỉ cần cảnh chào ở đầu và cảnh kết.
+Video K7 dẫn bằng người và đồ vật. Nói với người dùng là **kênh K7 có thể không cần mascot**. Nếu họ vẫn muốn (cho avatar, bìa), làm như vai host (`{BODY}`, tư thế và luật hợp người lớn tuổi của host) nhưng đơn giản hơn: chỉ cần cảnh chào ở đầu và cảnh kết rõ ràng.
 
 ## Thiết kế 3 nhân vật
 Đọc phần "Mascot" trong file cụm, rồi thiết kế 3 nhân vật:
 - **Theo đủ "Luật thắng" ở trên**, cộng "Dạng thắng" và "Phong cách vẽ" của file cụm.
 - **Khác 3 thiết kế đã có** trong file cụm (người dùng cần mascot mới cho kênh mới). Chỉ dùng lại khi người dùng nói rõ muốn bản gốc.
-- **Khác nhau rõ** về hình đầu, màu chính và vai (một nhân vật trung tính, một gợi nữ, một gợi nam, hoặc một cặp), để mỗi kênh cùng cụm có mascot riêng.
+- **Khác nhau rõ** về hình đầu, màu chính và vai (một nhân vật trung tính, một gợi nữ, một gợi nam, hoặc một cặp; cặp vợ chồng chỉ dùng ở vai lead), để mỗi kênh cùng cụm có mascot riêng.
 - **Màu chính tương phản** với "Giao diện thumbnail của cụm" (nền ấm thì mascot màu lạnh và ngược lại). Ghi mã màu kèm tên màu. Màu da hoặc đầu và màu áo phải khác nhau để không thành một khối.
 - **Đúng 1 món đồ đặc trưng** gắn với chủ đề cụm (ví dụ kính đẩy lên trán cho cụm não tuổi già). Món đồ phải cầm được trong cảnh đời thường.
-- Người xem là người Nhật lớn tuổi: dấu hiệu tuổi tinh tế, không chế giễu tuổi già.
+- Người xem là người Nhật lớn tuổi: dấu hiệu tuổi tinh tế, không chế giễu tuổi già, đúng luật 8 (trang phục, đồ vật của người 50–70, không trẻ con hoá).
+- "3 thiết kế đã có" trong file cụm là mẫu cũ, làm trước khi có luật tỉ lệ thân và chia vai: nhiều mẫu chỉ 2–2,5 đầu, và ở cụm host là người già bình thường. Không lấy tỉ lệ đó; ở cụm host không lấy dạng người thường.
 - K11 (video lời dạy): nhân vật trang nghiêm, tỉ lệ người thật, không dễ thương (xem file k11).
 
-**Tự chấm trước khi trả lời.** Mỗi thiết kế phải qua đủ 6 câu; câu nào "không" thì sửa:
+**Tự chấm trước khi trả lời.** Mỗi thiết kế phải qua đủ 7 câu; câu nào "không" thì sửa:
 1. Nhìn bóng đen có nhận ra không, và có khác quả cầu trắng má hồng không?
 2. Mặt có đủ giản để biểu cảm đọc được ở 160 px không?
 3. Vai lead: có rót trà, lái xe, nằm ngủ được với tỉ lệ thân này không? Vai host: đứng cạnh một người anime 65 tuổi có hợp nét không, và có ai nhầm nó là nhân vật trong truyện không?
-4. Có đổi áo để thành vợ hoặc chồng, cháu mà vẫn nhận ra không?
+4. Vai lead: có đổi áo để thành vợ hoặc chồng, cháu mà vẫn nhận ra không? Vai host / rare: có chắc người xem không tưởng nó là một người trong truyện không (không phải người già bình thường, không có bản vợ chồng, con cháu)?
 5. Màu có nổi trên nền bìa của cụm không?
-6. Nét vẽ có hợp với cảnh màu nước hoặc cảnh của cụm không?
+6. Nét vẽ có hợp với cảnh màu nước (lead) hoặc dàn người anime (host) của cụm không?
+7. Người 60–70 tuổi nhìn có thấy đây là nhân vật "của mình" không: trang phục, đồ vật, dáng điệu của người lớn tuổi, không trẻ con hoá?
 
 ## Mẫu prompt (giữ nguyên thứ tự: loại ảnh trước, nhân vật sau)
 Điền `{SUBJECT}`, `{EXPRESSIONS}`, `{POSES}`, `{CONCEPT}`, `{DESIGN}`, `{STYLE}`, `{BODY}`:
-- `{SUBJECT}`: `ONE character`. Cặp đôi thì dùng `ONE elderly couple (husband and wife always together)`.
-- `{EXPRESSIONS}` / `{POSES}` / `{STYLE}`: lấy từ phần Mascot của file cụm. Nếu cụm hợp format 寝ながら, đảm bảo trong 5 tư thế có `lying asleep on the side, eyes closed, peaceful`. Đảm bảo trong 6 biểu cảm có ít nhất một biểu cảm mạnh cho bìa (`big open-mouth laugh`, `wide-eyed surprise with a sweat drop`…).
+- `{SUBJECT}`: `ONE character`. Cặp đôi (chỉ vai lead) thì dùng `ONE elderly couple (husband and wife always together)`.
+- `{EXPRESSIONS}` / `{POSES}` / `{STYLE}`: lấy từ phần Mascot của file cụm (file cụm host đã ghi sẵn phong cách anime, biểu cảm và tư thế người dẫn). Ở K2, K10, K11, đảm bảo trong 5 tư thế có `lying asleep on the side, eyes closed, peaceful`. Đảm bảo trong 6 biểu cảm có ít nhất một biểu cảm mạnh cho bìa (`big open-mouth laugh`, `wide-eyed surprise with a sweat drop`…).
 - `{BODY}`:
   - Vai lead (mặc định): `a simple distinctive head on a slim adult body about 3.5 to 4 heads tall, simple hands with soft fingers that can hold a teacup, minimal facial features (small eyes, tiny mouth, faint blush) that read clearly at thumbnail size`.
   - Vai host (K1, K3, K4, K8, K9): câu `{BODY}` ở mục "Vai `host`" phía trên.
@@ -117,7 +122,7 @@ Sau đó, với mỗi nhân vật:
 
 ### {số}. {tên nhân vật tiếng Việt}
 - Ý tưởng: 1–2 câu tiếng Việt: vì sao hợp cụm, khác mascot đầu tròn trắng ở đâu, màu nổi trên nền nào.
-- Tự chấm: 6/6, hoặc ghi câu nào còn yếu.
+- Tự chấm: 7/7, hoặc ghi câu nào còn yếu.
 - Prompt (trong code block để copy):
 ```
 ...

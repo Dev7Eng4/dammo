@@ -49,11 +49,22 @@ export interface ChannelVideoMotionJob {
   error?: string;
 }
 
+/** What "Tạo video" would still lack: scenes with no image, and clips the channel's video type wants but are not made. */
+export interface ChannelVideoReadiness {
+  /** 0-based indexes of scenes (title cards excluded) with no image file. */
+  missingImages: number[];
+  /** 0-based indexes of scenes whose clip (by `motionDefault`) has no file yet. */
+  missingClips: number[];
+  /** Clips `motionDefault` wants in all. */
+  clipsWanted: number;
+}
+
 export interface ChannelVideoMotionState {
   /** The channel's own image→video setting (what preparing a video would do). */
   motionDefault: ChannelVideoMotionMode | 'none';
   scenes: ChannelVideoMotionScene[];
   job: ChannelVideoMotionJob | null;
+  readiness: ChannelVideoReadiness;
 }
 
 function readScenes(workDir: string): AiVideoScenePromptsFile | null {
@@ -110,11 +121,35 @@ class ChannelVideoMotionService {
         ...(scene.clip ? { clip: true } : {}),
       };
     });
+    const motionDefault = resolveSceneVideoMode(channel?.reupAudioVideoType) ?? 'none';
     return {
-      motionDefault: resolveSceneVideoMode(channel?.reupAudioVideoType) ?? 'none',
+      motionDefault,
       scenes,
       job: this.jobs.get(this.key(channelId, videoId)) ?? null,
+      readiness: this.readiness(workDir, file, scenes, motionDefault),
     };
+  }
+
+  private readiness(
+    workDir: string,
+    file: AiVideoScenePromptsFile | null,
+    scenes: ChannelVideoMotionScene[],
+    motionDefault: ChannelVideoMotionMode | 'none',
+  ): ChannelVideoReadiness {
+    const missingImages = scenes.filter(scene => scene.title === undefined && !scene.hasImage).map(scene => scene.index);
+    if (!file || file.scenes.length === 0 || motionDefault === 'none' || motionDefault === 'scenes') {
+      return { missingImages, missingClips: [], clipsWanted: 0 };
+    }
+    try {
+      const planned = planSceneClipsOnScenes(workDir, file.scenes, motionDefault);
+      return {
+        missingImages,
+        missingClips: scenesMissingClip(workDir, planned.scenes, planned.indexes),
+        clipsWanted: planned.indexes.length,
+      };
+    } catch {
+      return { missingImages, missingClips: [], clipsWanted: 0 };
+    }
   }
 
   /** Starts making clips in the background; scenes that already have one keep it. */

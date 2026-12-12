@@ -23,6 +23,12 @@ import type { ProductionTranscriptCue } from '../../types/videoProductionScenes'
 import { cuesToPlainText } from '../../lib/transcriptText';
 import { Button, Image, Input, Modal, Textarea, useToast } from '../ui';
 import { RegenerateScenesConfirmModal } from '../video-production/RegenerateScenesConfirmModal';
+import {
+  CreateVideoConfirmModal,
+  isCreateVideoReady,
+  loadCreateVideoReadiness,
+  type CreateVideoReadiness,
+} from '../video-production/CreateVideoModals';
 import { RegenerateMetadataConfirmModal } from './RegenerateMetadataConfirmModal';
 import { VideoProductionTabContent, type VideoProductionTab } from './VideoProductionTabContent';
 
@@ -129,6 +135,8 @@ export function VideoContentModal({
   const [confirmRegenerateOpen, setConfirmRegenerateOpen] = useState(false);
   const [enqueueingRegenerate, setEnqueueingRegenerate] = useState(false);
   const [enqueueingAssemble, setEnqueueingAssemble] = useState(false);
+  const [confirmAssembleOpen, setConfirmAssembleOpen] = useState(false);
+  const [assembleReadiness, setAssembleReadiness] = useState<CreateVideoReadiness | null>(null);
   const { t: tFactory } = useTranslation('factory');
   const [activeTab, setActiveTab] = useState<ContentTab>('video');
   // Production data loads the first time a non-video tab is opened, then stays mounted.
@@ -424,8 +432,23 @@ export function VideoContentModal({
     }
   }
 
+  /** Every image and every clip of the channel's video type is there: create at once; otherwise ask first. */
   async function handleAssembleVideo() {
     if ((video.status !== 'Prepared' && video.status !== 'Created') || busy) return;
+    setEnqueueingAssemble(true);
+    const readiness = await loadCreateVideoReadiness(channelId, video.id);
+    setEnqueueingAssemble(false);
+    if (!mountedRef.current) return;
+    if (isCreateVideoReady(readiness)) {
+      await runAssembleVideo();
+      return;
+    }
+    setAssembleReadiness(readiness);
+    setConfirmAssembleOpen(true);
+  }
+
+  async function runAssembleVideo() {
+    if (video.status !== 'Prepared' && video.status !== 'Created') return;
     const rerender = video.status === 'Created';
 
     // Re-render overwrites video.mp4: release the player's file handle first (Windows locks it).
@@ -949,6 +972,17 @@ export function VideoContentModal({
         regenerating={enqueueingRegenerateScenes}
         onClose={() => setConfirmRegenerateScenesOpen(false)}
         onConfirm={() => void handleConfirmRegenerateScenes()}
+      />
+
+      <CreateVideoConfirmModal
+        open={confirmAssembleOpen}
+        creating={enqueueingAssemble}
+        readiness={assembleReadiness}
+        onClose={() => setConfirmAssembleOpen(false)}
+        onConfirm={() => {
+          setConfirmAssembleOpen(false);
+          void runAssembleVideo();
+        }}
       />
 
       <RegenerateMetadataConfirmModal

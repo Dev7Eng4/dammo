@@ -310,7 +310,7 @@ export class ReupAudioPipeline {
     }
 
     const videoType = destination.reupAudioVideoType as ReupAudioVideoType;
-    if (videoType !== 'si' && videoType !== 'ai') {
+    if (videoType !== 'si' && !isAiSceneVideoType(videoType)) {
       throw new AppError(
         'Regenerate metadata requires reupAudioVideoType si or ai',
         400,
@@ -652,7 +652,7 @@ export class ReupAudioPipeline {
     }
 
     const videoType = destination.reupAudioVideoType as ReupAudioVideoType;
-    if (videoType !== 'si' && videoType !== 'ai') {
+    if (videoType !== 'si' && !isAiSceneVideoType(videoType)) {
       throw new AppError(
         'Recreate metadata from URL requires reupAudioVideoType si or ai',
         400,

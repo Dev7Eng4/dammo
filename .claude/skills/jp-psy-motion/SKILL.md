@@ -85,6 +85,8 @@ Rải đều: ngoài hook, hai clip cách nhau ít nhất 20 giây; không để
 
 Kênh mascot: cảnh có mascot thường cho clip đẹp và đồng nhất. Vẫn kiểm mascot giữ đúng dáng ở bước 6.
 
+Kênh mascot dẫn chuyện (host: K1, K3, K4, K8, K9): ưu tiên cảnh mascot chào, mở chương và cảnh kết (cúi chào, giơ ngón tay giải thích, vẫy tay), kể cả khi nằm sau mốc `--until` (cảnh kết: dùng `--until 100%`). Cảnh mà `jp-psy-scene-split` đã đánh dấu clip hiện nhãn `motion:` trong `scenes.txt`: giữ nguyên chuyển động đó trừ khi ảnh thật không hợp.
+
 ### 3. Viết chuyển động
 Mỗi clip một câu `motion` **tiếng Anh**, 25–350 ký tự, viết cho **ảnh của cảnh đầu** (Flow chỉ có ảnh đó). App tự thêm phần cố định: giữ nguyên nét vẽ, màu, bố cục; không cắt nhân vật; không chữ; không nhân vật mới; máy quay đứng yên (khung rộng thì đẩy vào rất nhẹ).
 

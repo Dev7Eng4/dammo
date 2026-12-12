@@ -82,7 +82,7 @@ const CAPTION_EDGE_COLOR = '&H33101010';
 const CAPTION_EDGE_EXTRA_PX = 2.5;
 
 function usesDarkEdge(preset: CaptionStylePreset): boolean {
-  return preset.assLayout !== 'glow_dual' && isLightAssColor(preset.outlineColor);
+  return preset.assLayout !== 'glow_dual' && preset.assLayout !== 'tight_box' && isLightAssColor(preset.outlineColor);
 }
 
 export function scaleSrtTimestamps(srtPath: string, outputSrtPath: string, speed: number): void {
@@ -124,6 +124,13 @@ function buildAssStyleLine(
   return `Style: ${name},${fontName},${fontSize},${primaryColor},${primaryColor},${outlineColor},&H00000000,-1,0,0,0,100,100,${charSpacing},0,1,${outlinePx},${shadowPx},2,${SUBTITLE_PADDING_HORIZONTAL},${SUBTITLE_PADDING_HORIZONTAL},0,1\r\n`;
 }
 
+/** Box layer of `tight_box`: BorderStyle 3 draws an opaque box (OutlineColour) whose padding is Outline; text is hidden. */
+function buildTightBoxAssStyleLine(fontName: string, fontSize: number, preset: CaptionStylePreset, charSpacing: number): string {
+  const boxColor = preset.boxColor ?? '&H48000000';
+  const padding = preset.boxPaddingPx ?? 14;
+  return `Style: Box,${fontName},${fontSize},&HFF000000,&HFF000000,${boxColor},&HFF000000,-1,0,0,0,100,100,${charSpacing},0,3,${padding},0,2,${SUBTITLE_PADDING_HORIZONTAL},${SUBTITLE_PADDING_HORIZONTAL},0,1\r\n`;
+}
+
 /** Top-left disclaimer style (Alignment 7). */
 function buildDisclaimerAssStyleLine(fontName: string): string {
   return `Style: Disclaimer,${fontName},${DISCLAIMER_FONT_SIZE},${DISCLAIMER_PRIMARY_COLOR},${DISCLAIMER_PRIMARY_COLOR},&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,${DISCLAIMER_MARGIN_LEFT_PX},0,${DISCLAIMER_MARGIN_TOP_PX},1\r\n`;
@@ -163,6 +170,22 @@ function buildAssStyles(fontName: string, fontSize: number, preset: CaptionStyle
     return (
       buildAssStyleLine('Glow', fontName, fontSize, glowColor, glowPx, 0, glowOutlineColor, charSpacing) +
       buildAssStyleLine('Default', fontName, fontSize, preset.primaryColor, preset.outlinePx, 0, '&H00000000', charSpacing)
+    );
+  }
+
+  if (preset.assLayout === 'tight_box') {
+    return (
+      buildTightBoxAssStyleLine(fontName, fontSize, preset, charSpacing) +
+      buildAssStyleLine(
+        'Default',
+        fontName,
+        fontSize,
+        preset.primaryColor,
+        preset.outlinePx,
+        preset.shadowPx,
+        preset.outlineColor ?? '&H00000000',
+        charSpacing,
+      )
     );
   }
 
@@ -219,6 +242,13 @@ function buildAssEvent(
     );
   }
 
+  if (preset.assLayout === 'tight_box') {
+    return (
+      `Dialogue: 0,${start},${end},Box,,0,0,${eventMarginV},,${baseText}\n` +
+      `Dialogue: 1,${start},${end},Default,,0,0,${eventMarginV},,${baseText}\n`
+    );
+  }
+
   if (usesDarkEdge(preset)) {
     return (
       `Dialogue: 0,${start},${end},Edge,,0,0,${eventMarginV},,${baseText}\n` +
@@ -245,7 +275,7 @@ export function convertSrtToAss(
   const disclaimerText = options.disclaimerText?.trim() || DISCLAIMER_TEXT;
 
   const subtitleBoxHeight = Math.floor(CANVAS_H / 3);
-  const marginBottomPx = resolveSubtitleMarginBottomPx(preset.showBackgroundBox);
+  const marginBottomPx = preset.marginBottomPx ?? resolveSubtitleMarginBottomPx(preset.showBackgroundBox);
   const boxMidY = preset.showBackgroundBox
     ? Math.round(CANVAS_H - marginBottomPx - subtitleBoxHeight / 2)
     : Math.round(CANVAS_H - marginBottomPx - fontSize / 2);

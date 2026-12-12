@@ -9,7 +9,7 @@ import {
   type ChromeProfileLlmField,
   type MuseMediaKind,
 } from '../../types/chromeProfile';
-import { DataTable, MultiSelect } from '../ui';
+import { DataTable, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, MultiSelect } from '../ui';
 
 interface ChromeProfilesTableProps {
   profiles: ChromeProfile[];
@@ -19,6 +19,8 @@ interface ChromeProfilesTableProps {
   onLlmChange: (id: string, field: ChromeProfileLlmField, value: string[]) => void;
   /** End the Muse rest shown under the LLM Image / LLM Video picker. */
   onClearMuseRest: (id: string, media: MuseMediaKind) => void;
+  /** Rest the profile for Muse by hand (the account is out of quota but Muse never said so). */
+  onSetMuseRest: (id: string, media: MuseMediaKind, hours: number) => void;
   /** Ticked profiles (checkbox column). */
   checkedIds: Set<string>;
   onToggleChecked: (id: string) => void;
@@ -39,6 +41,9 @@ const MUSE_REST_MEDIA: Partial<Record<ChromeProfileLlmField, MuseMediaKind>> = {
   llmImage: 'image',
   llmVideo: 'video',
 };
+
+/** Rest lengths offered by "Cho nghỉ", in hours. */
+const MUSE_REST_HOUR_CHOICES = [1, 3, 6, 12, 24, 72, 168] as const;
 
 /** "13:35 05/12": the rest usually ends within a day, so time first. */
 function formatRestTime(iso: string): string {
@@ -63,6 +68,7 @@ export function ChromeProfilesTable({
   onSelect,
   onLlmChange,
   onClearMuseRest,
+  onSetMuseRest,
   checkedIds,
   onToggleChecked,
   onToggleAllChecked,
@@ -71,8 +77,8 @@ export function ChromeProfilesTable({
 
   // flexRender mounts each cell as a component, so new cell functions on every render would
   // remount cells (and close an open LLM menu). Keep columns stable; read callbacks via a ref.
-  const handlersRef = useRef({ onLlmChange, onClearMuseRest });
-  handlersRef.current = { onLlmChange, onClearMuseRest };
+  const handlersRef = useRef({ onLlmChange, onClearMuseRest, onSetMuseRest });
+  handlersRef.current = { onLlmChange, onClearMuseRest, onSetMuseRest };
 
   const columns = useMemo<ColumnDef<ChromeProfile, unknown>[]>(() => {
     return [
@@ -133,6 +139,31 @@ export function ChromeProfilesTable({
                     {t('chrome.table.museRestClear')}
                   </button>
                 </div>
+              )}
+              {media && !resting && (profile[field] as readonly string[] | undefined)?.includes('muse') && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="mt-1 rounded px-1 text-[11px] leading-tight text-muted-foreground underline-offset-2 hover:text-amber-300 hover:underline"
+                      title={t('chrome.table.museRestSetTitle')}
+                    >
+                      {t('chrome.table.museRestSet')} ▾
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    {MUSE_REST_HOUR_CHOICES.map(hours => (
+                      <DropdownMenuItem
+                        key={hours}
+                        onSelect={() => handlersRef.current.onSetMuseRest(profile.id, media, hours)}
+                      >
+                        {hours < 24
+                          ? t('chrome.table.museRestHours', { count: hours })
+                          : t('chrome.table.museRestDays', { count: hours / 24 })}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               )}
             </div>
           );

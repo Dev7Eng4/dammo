@@ -371,7 +371,6 @@ function FormField({
 export function AddYoutubeChannelModal(props: YoutubeChannelModalProps) {
   const { open, onClose, channel } = props;
   const isEdit = channel !== undefined;
-  const canEditEmail = !isEdit || isDefaultLinkedEmail(channel.linkedEmail);
   const { t } = useTranslation('youtube');
   const { t: tCommon } = useTranslation('common');
   const { toast } = useToast();
@@ -557,13 +556,14 @@ export function AddYoutubeChannelModal(props: YoutubeChannelModalProps) {
           const mailAccount = mails.items.find(account => account.email.toLowerCase() === channel.linkedEmail.toLowerCase());
           const mailAccountId = mailAccount?.id ?? (isDefaultLinkedEmail(channel.linkedEmail) ? 'default' : '');
 
-          if (isDefaultLinkedEmail(channel.linkedEmail)) {
-            const channels = await fetchYoutubeChannels('all', 'all', '', 1, 100, { signal });
-            const usedEmails = new Set(channels.items.filter(item => item.id !== channel.id).map(item => item.linkedEmail.toLowerCase()));
-            setMailOptions(buildAvailableMailOptions(mails.items, usedEmails, t('form.default')));
-          } else {
-            setMailOptions([]);
+          // Any email not used by another channel, plus this channel's own (kept even if its YouTube is marked deleted).
+          const channels = await fetchYoutubeChannels('all', 'all', '', 1, 100, { signal });
+          const usedEmails = new Set(channels.items.filter(item => item.id !== channel.id).map(item => item.linkedEmail.toLowerCase()));
+          const options = buildAvailableMailOptions(mails.items, usedEmails, t('form.default'));
+          if (mailAccount && !options.some(option => option.value === mailAccount.id)) {
+            options.splice(1, 0, { value: mailAccount.id, label: mailAccount.email });
           }
+          setMailOptions(options);
 
           let avatarExists = false;
           try {
@@ -951,8 +951,7 @@ export function AddYoutubeChannelModal(props: YoutubeChannelModalProps) {
                 optionsLoading ||
                 !formReady ||
                 !mailAccountId ||
-                (!isEdit && mailOptions.length === 0) ||
-                (canEditEmail && isEdit && mailOptions.length === 0)
+                mailOptions.length === 0
               }
               form='youtube-channel-form'
               type='submit'
@@ -963,8 +962,7 @@ export function AddYoutubeChannelModal(props: YoutubeChannelModalProps) {
         }
       >
         <form id='youtube-channel-form' onSubmit={handleSubmit(onSubmit)} className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
-          {canEditEmail ? (
-            <FormField label={t('form.linkedEmail')} htmlFor='mail-account' error={errors.mailAccountId?.message} className='min-w-0'>
+          <FormField label={t('form.linkedEmail')} htmlFor='mail-account' error={errors.mailAccountId?.message} className='min-w-0'>
               <Controller
                 name='mailAccountId'
                 control={control}
@@ -992,13 +990,6 @@ export function AddYoutubeChannelModal(props: YoutubeChannelModalProps) {
                 )}
               />
             </FormField>
-          ) : (
-            <FormField label={t('form.linkedEmail')} className='min-w-0'>
-              <div className='flex h-10 items-center rounded-lg border border-neutral-800 bg-surface-elevated px-3 text-sm text-neutral-300'>
-                <span className='truncate'>{channel!.linkedEmail}</span>
-              </div>
-            </FormField>
-          )}
 
           <FormField label={t('form.channelUrl')} htmlFor='channel-url' optional error={errors.channelUrl?.message} className='min-w-0'>
             <Input

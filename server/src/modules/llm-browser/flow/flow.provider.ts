@@ -342,22 +342,77 @@ async function getModelSubmenu(page: Page): Promise<Locator> {
 async function clickPopoverButton(page: Page, popover: Locator, label: string): Promise<void> {
   const target = await findVisibleSetupButton(page, popover, label);
   if (target) {
-    await setupClick(target);
+    // A toggle that is already on needs no click (Flow's menu backdrop can sit over it and time the click out).
+    const checked = (await target.getAttribute('aria-checked').catch(() => null)) ?? (await target.getAttribute('aria-pressed').catch(() => null));
+    if (checked === 'true') {
+      console.log(`[flow] setup option "${label}" already selected`);
+      return;
+    }
+    try {
+      await target.click({ timeout: 8_000 });
+    } catch {
+      console.warn(`[flow] setup option "${label}" click blocked, forcing it`);
+      await target.click({ force: true, timeout: 8_000 });
+    }
+    await randomDelay(200, 400);
     return;
   }
 
   throw domTimeoutError(`Setup option "${label}" not found in config popover`);
 }
 
+/** Newer Flow UI: the model is a dropdown labelled "Select model family" (the ratio trigger shares its class). */
+async function modelTrigger(popover: Locator): Promise<Locator> {
+  const labelled = popover.locator('button[aria-label="Select model family"]').first();
+  if ((await labelled.count().catch(() => 0)) > 0) return labelled;
+  return popover.locator(FLOW_CONFIG.selectors.btnOptionModel).first();
+}
+
+let modelAlreadyPro = false;
+
 async function clickModelInPopover(page: Page, popover: Locator): Promise<void> {
-  const modelDropdown = popover.locator(FLOW_CONFIG.selectors.btnOptionModel);
+  const modelDropdown = await modelTrigger(popover);
   await modelDropdown.waitFor({ state: 'visible', timeout: 15_000 });
+  const text = (await modelDropdown.innerText().catch(() => '')) ?? '';
+  modelAlreadyPro = new RegExp(escapeRegExp(FLOW_CONFIG.selectors.btnOptionModelPro), 'i').test(text);
+  if (modelAlreadyPro) {
+    console.log('[flow] model already Nano Banana Pro');
+    return;
+  }
   await setupClick(modelDropdown);
 }
 
+/** Newer Flow UI: the aspect ratio is a dropdown ("Aspect ratio: 16:9"); pick 16:9 from its menu when needed. */
+async function selectRatio(page: Page, popover: Locator): Promise<boolean> {
+  const label = FLOW_CONFIG.selectors.btnOptionRatio;
+  const trigger = popover.locator('button[aria-label^="Aspect ratio"]').first();
+  if (!(await trigger.isVisible().catch(() => false))) return false;
+  const current = (await trigger.getAttribute('aria-label').catch(() => '')) ?? '';
+  if (current.includes(label)) {
+    console.log(`[flow] aspect ratio already ${label}`);
+    return true;
+  }
+  await setupClick(trigger);
+  const item = page.getByRole('menuitem', { name: new RegExp(escapeRegExp(label)) }).or(page.getByRole('menuitemradio', { name: new RegExp(escapeRegExp(label)) })).first();
+  await setupClick(item);
+  if ((await trigger.getAttribute('aria-expanded').catch(() => null)) === 'true') {
+    await page.keyboard.press('Escape');
+    await randomDelay(200, 400);
+  }
+  return true;
+}
+
 async function clickModelProInSubmenu(page: Page): Promise<void> {
-  const menu = await getModelSubmenu(page);
   const label = FLOW_CONFIG.selectors.btnOptionModelPro;
+  const panel = page.locator(FLOW_CONFIG.selectors.modelPickerPanel);
+  if (!(await panel.isVisible().catch(() => false))) {
+    const item = page.getByRole('menuitem', { name: new RegExp(escapeRegExp(label), 'i') }).or(page.getByRole('menuitemradio', { name: new RegExp(escapeRegExp(label), 'i') })).first();
+    if (await item.isVisible({ timeout: 3_000 }).catch(() => false)) {
+      await setupClick(item);
+      return;
+    }
+  }
+  const menu = await getModelSubmenu(page);
 
   const menuItem = menu.getByRole('menuitem', { name: new RegExp(label, 'i') }).first();
   if (await menuItem.isVisible().catch(() => false)) {
@@ -390,7 +445,7 @@ async function runSetupStep(page: Page, popover: Locator, selectorKey: FlowSetup
       await clickPopoverButton(page, popover, FLOW_CONFIG.selectors.btnOptionImage);
       return assertConfigPopoverOpen(page, selectorKey);
     case 'btnOptionRatio':
-      await clickPopoverButton(page, popover, FLOW_CONFIG.selectors.btnOptionRatio);
+      if (!(await selectRatio(page, popover))) await clickPopoverButton(page, popover, FLOW_CONFIG.selectors.btnOptionRatio);
       return assertConfigPopoverOpen(page, selectorKey);
     case 'btnOptionQuantity':
       await clickPopoverButton(page, popover, FLOW_CONFIG.selectors.btnOptionQuantity);
@@ -399,7 +454,7 @@ async function runSetupStep(page: Page, popover: Locator, selectorKey: FlowSetup
       await clickModelInPopover(page, popover);
       return popover;
     case 'btnOptionModelPro':
-      await clickModelProInSubmenu(page);
+      if (!modelAlreadyPro) await clickModelProInSubmenu(page);
       return popover;
     default:
       return popover;

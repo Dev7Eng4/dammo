@@ -25,7 +25,7 @@ function pickOptions<T extends string>(options: readonly T[], value: unknown): T
   return picked.length > 0 ? picked : undefined;
 }
 
-const MUSE_REST_KINDS: readonly MuseRest['kind'][] = ['daily', 'rate', 'tokens'];
+const MUSE_REST_KINDS: readonly MuseRest['kind'][] = ['daily', 'rate', 'tokens', 'manual'];
 
 function normalizeMuseRest(value: unknown): MuseRest | undefined {
   if (!value || typeof value !== 'object') return undefined;

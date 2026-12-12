@@ -283,6 +283,8 @@ export interface ChannelVideoMotionState {
   motionDefault: 'intro' | 'full' | 'interleaved' | 'scenes' | 'none';
   scenes: import('./manualVideo').ManualSceneItem[];
   job: { status: 'running' | 'done' | 'failed'; message?: string; error?: string } | null;
+  /** What "Tạo video" would still lack: scenes with no image, clips the channel's video type wants but are not made (0-based). */
+  readiness: { missingImages: number[]; missingClips: number[]; clipsWanted: number };
 }
 
 function productionVideoBase(channelId: string, videoId: string): string {

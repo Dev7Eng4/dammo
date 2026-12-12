@@ -16,6 +16,7 @@ import { chromeProfilesService } from '../../chrome-profiles/chrome-profiles.ser
 import type { ChromeProfile } from '../../chrome-profiles/chrome-profiles.types.js';
 import { flowBrowserService } from './flow.service.js';
 import { emitDetailLog } from '../../video-production/shared/video-log.js';
+import { withFlowJobLock } from './flow-job-lock.js';
 
 export interface FlowProfileFailoverOptions {
   startProfileId?: string;
@@ -87,7 +88,15 @@ async function collectExistingAssets(
  * Generate tool-batch images, switching to the next Flow Chrome profile when
  * daily Flow quota is exhausted. Only retries visuals whose output file is missing.
  */
-export async function generateImagesViaToolWithFailover(
+export function generateImagesViaToolWithFailover(
+  visuals: FlowToolVisual[],
+  options: FlowGenerateImagesViaToolOptions,
+  failoverOpts?: FlowProfileFailoverOptions,
+): Promise<LlmBrowserResponse> {
+  return withFlowJobLock('flow images', () => generateImagesViaToolWithFailoverUnlocked(visuals, options, failoverOpts));
+}
+
+async function generateImagesViaToolWithFailoverUnlocked(
   visuals: FlowToolVisual[],
   options: FlowGenerateImagesViaToolOptions,
   failoverOpts?: FlowProfileFailoverOptions,
@@ -178,7 +187,15 @@ export async function generateImagesViaToolWithFailover(
 /**
  * Generate a single Flow image with Flow-profile failover on daily quota exhaustion.
  */
-export async function generateImageWithFailover(
+export function generateImageWithFailover(
+  prompt: string,
+  options?: FlowGenerateImageOptions,
+  failoverOpts?: FlowProfileFailoverOptions,
+): Promise<LlmBrowserResponse> {
+  return withFlowJobLock('flow image', () => generateImageWithFailoverUnlocked(prompt, options, failoverOpts));
+}
+
+async function generateImageWithFailoverUnlocked(
   prompt: string,
   options?: FlowGenerateImageOptions,
   failoverOpts?: FlowProfileFailoverOptions,
@@ -242,7 +259,15 @@ export async function generateImageWithFailover(
  * Generate image-to-video clips, switching to the next Flow Chrome profile when daily
  * Flow quota is exhausted. Only retries jobs whose clip is missing and that Flow did not reject.
  */
-export async function generateVideosFromImagesWithFailover(
+export function generateVideosFromImagesWithFailover(
+  jobs: FlowImageToVideoJob[],
+  options: FlowGenerateVideosOptions,
+  failoverOpts?: FlowProfileFailoverOptions,
+): Promise<FlowGenerateVideosResult> {
+  return withFlowJobLock('flow clips', () => generateVideosFromImagesWithFailoverUnlocked(jobs, options, failoverOpts));
+}
+
+async function generateVideosFromImagesWithFailoverUnlocked(
   jobs: FlowImageToVideoJob[],
   options: FlowGenerateVideosOptions,
   failoverOpts?: FlowProfileFailoverOptions,

@@ -27,6 +27,7 @@ export type CaptionStyleKey =
   | 'bizudp_gothic'
   | 'bizudp_gothic_red_white'
   | 'bizudp_gothic_red_white_box'
+  | 'bizudp_gothic_tight_box'
   | 'zen_kaku'
   | 'zen_kaku_blue_white'
   | 'zen_kaku_blue_white_box'

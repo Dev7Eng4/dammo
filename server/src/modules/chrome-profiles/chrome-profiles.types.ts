@@ -24,8 +24,8 @@ export type MuseMediaKind = 'image' | 'video';
 export interface MuseRest {
   /** ISO time the profile may try again. */
   until: string;
-  /** daily cap, sending too fast, or out of tokens. */
-  kind: 'daily' | 'rate' | 'tokens';
+  /** daily cap, sending too fast, out of tokens, or set by hand on the Chrome profiles screen. */
+  kind: 'daily' | 'rate' | 'tokens' | 'manual';
   /** Muse's own words, shortened. */
   reason?: string;
 }

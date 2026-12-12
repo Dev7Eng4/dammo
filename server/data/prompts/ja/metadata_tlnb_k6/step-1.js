@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Warm flat illustration, bright and clean (street with an old well-kept car, simple home, shop), slightly blurred. Each text line in its own solid box: key line red #C8102E box with white text, other line white box with black text, or a yellow underline box. Red arrows and red X marks over luxury items allowed. A red empty box with a white ? may hide the secret word. Bottom-right corner clear.
+Warm flat illustration, bright and clean (street with an old well-kept car, simple home, shop), slightly blurred. The text sits directly on the illustration with NO box, strip or band behind it: key line in red #C8102E with a thick white inner outline and black outer outline, other lines white or yellow with a very thick black outline and a soft drop shadow. Red X marks over luxury items allowed; a red arrow only when the text names a prop that is hard to spot. A huge red 「？」 with a thick white and black outline (no box) may stand in for the secret word. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ trên – hình giữa – chữ dưới; thiết bị đặc trưng: dấu X đỏ trên đồ xa xỉ, ô trống 「？」 che điều bí mật, dòng ※第1位は意外, câu bỏ lửng 「ほとんどが」 trong hộp vàng. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Chữ trên – hình giữa – chữ dưới; thiết bị đặc trưng: dấu X đỏ trên đồ xa xỉ, ô trống 「？」 che điều bí mật, dòng ※第1位は意外, câu bỏ lửng 「ほとんどが」 trong hộp vàng. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -31,17 +31,17 @@ K6-P1. Điều người giàu không mua / không làm
 K6-P2. Hành vi + 「ほとんどが」 / 「決まってこうなる」
    Dùng khi: nội dung giải thích một hành vi đời thường (đi xe cũ lâu năm, không đổi điện thoại) nói gì về tiền bạc.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 実は、10年以上同じ車に乗る人は決まってこうなる / 【雑学】同じ車に長く乗っている人の特徴
-   Composition thumbnail: TOP line = 「実は、10年以上同じ車に乗る人は」, the mascot washing or patting an old shiny car, BOTTOM = 「ほとんどが」 or 「決まってこうなる」 in a yellow box.
+   Composition thumbnail: TOP line = 「実は、10年以上同じ車に乗る人は」, the mascot washing or patting an old shiny car, BOTTOM = 「ほとんどが」 or 「決まってこうなる」 in yellow with a very thick black outline, no box behind it.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng 「ほとんどが」 vì chủ thể là hành vi cụ thể.
 K6-P3. Ô trống bí mật
    Dùng khi: nội dung có một hành động then chốt người giữ tiền giỏi không làm.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 【実はみんな逆】お金が貯まる人が“旅行で”しないこと5選 / 実は、お金が貯まる人は休みの日に〇〇をしない
-   Composition thumbnail: TOP line = 「実は、お金が貯まる人は」, middle line contains a red box with a white 「？」 in place of the secret action (e.g. 休みの日に [？] をしない), the mascot opening a door or packing a suitcase. BOTTOM = 「ここで差がつく」 small.
+   Composition thumbnail: TOP line = 「実は、お金が貯まる人は」, middle line contains a huge red 「？」 with a thick white and black outline (no box) in place of the secret action (e.g. 休みの日に [？] をしない), the mascot opening a door or packing a suitcase. BOTTOM = 「ここで差がつく」 small.
    Luật thumbnail riêng: Title giấu điều đó bằng 〇〇; điều bị giấu phải có trong transcript.
 K6-A. Hành vi + 「実はこんな人です」
    Dùng khi: nội dung giải thích một hành vi tiền bạc (xe cũ, đồ không mua...).
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 新車を15年乗る人、実はこんな人です（計算できないわけじゃない） / 同じ車に長く乗っている人の特徴
-   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in a solid black box that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; one thick red arrow points at the mascot or the key prop.
+   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in white with a very thick black outline (no box behind it) that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; a thick red arrow at the mascot or the key prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng câu (kết bằng 「は…」「ほとんどが…」) vì đây là kiểu thumbnail CTR cao nhất; nhưng chủ thể phải cụ thể (sai: 「その理由は…」). Được giữ cụm chủ thể của title.
 K6-B. Danh sách + ※第1位は意外
    Dùng khi: nội dung liệt kê thứ người giàu không mua / làm.
@@ -51,7 +51,7 @@ K6-B. Danh sách + ※第1位は意外
 K6-C. 「これ」 bí mật
    Dùng khi: có một thứ / thói quen then chốt.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 富裕層が「あるもの」だけは手放さない理由 / 本当のお金持ちが毎日「これ」だけはしている
-   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a thick red arrow points at the hidden prop.
+   Composition thumbnail: The key line contains 「これ」 in quote brackets in the accent color (e.g. 『これ』をしている). One prop tied to the secret is shown but blurred, wrapped or covered; the mascot looks at it surprised or curious; a red arrow at the hidden prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được nhấn 「これ」 kèm danh từ bối cảnh rõ (ai, ở đâu, khi nào); title và description không tiết lộ luôn 「これ」 là gì.
 K6-D. Đối lập
    Dùng khi: có hai kiểu người với tiền.

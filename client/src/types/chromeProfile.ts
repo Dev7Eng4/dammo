@@ -12,7 +12,7 @@ export type MuseMediaKind = 'image' | 'video';
 /** Muse refused this media on the profile because of a limit; the app skips it for that media until `until`. */
 export interface MuseRest {
   until: string;
-  kind: 'daily' | 'rate' | 'tokens';
+  kind: 'daily' | 'rate' | 'tokens' | 'manual';
   reason?: string;
 }
 

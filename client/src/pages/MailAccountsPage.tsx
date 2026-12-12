@@ -47,7 +47,8 @@ export function MailAccountsPage() {
   const selectedAccount =
     selectedIds.size === 1 ? list.items.find((account) => selectedIds.has(account.id)) ?? null : null;
   const canEdit = selectedIds.size === 1;
-  const canDelete = selectedIds.size === 1;
+  const canDelete = selectedIds.size >= 1;
+  const selectedAccounts = list.items.filter((account) => selectedIds.has(account.id));
   const hasPassword = Boolean(selectedAccount?.password?.trim());
   const canGmailLogin = canEdit && hasPassword;
   const selectionDisabledReason =
@@ -140,21 +141,38 @@ export function MailAccountsPage() {
   }
 
   async function handleConfirmDelete() {
-    if (!selectedAccount) return;
+    const targets = selectedAccounts;
+    if (targets.length === 0) return;
 
     setDeleting(true);
-    try {
-      await deleteMailAccount(selectedAccount.id);
-      setShowDeleteModal(false);
-      toast.success(t('toast.deleteSuccess', { email: selectedAccount.email }));
-      list.markLoading();
-      list.refresh();
-      clearSelection();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('toast.deleteError'));
-    } finally {
-      setDeleting(false);
+    let deleted = 0;
+    let firstError: string | undefined;
+    // One at a time: the API deletes one account per call, and a failure must not stop the rest.
+    for (const account of targets) {
+      try {
+        await deleteMailAccount(account.id);
+        deleted += 1;
+      } catch (err) {
+        firstError ??= err instanceof Error ? err.message : t('toast.deleteError');
+      }
     }
+    setDeleting(false);
+    setShowDeleteModal(false);
+    if (deleted > 0) {
+      toast.success(
+        targets.length === 1
+          ? t('toast.deleteSuccess', { email: targets[0]!.email })
+          : t('toast.deleteManySuccess', { count: deleted }),
+      );
+    }
+    if (firstError) {
+      toast.error(
+        targets.length === 1 ? firstError : t('toast.deleteManyFailed', { count: targets.length - deleted, error: firstError }),
+      );
+    }
+    list.markLoading();
+    list.refresh();
+    clearSelection();
   }
 
   async function handleGmailLogin() {
@@ -188,7 +206,7 @@ export function MailAccountsPage() {
             canEdit={canEdit}
             editDisabledReason={selectionDisabledReason}
             canDelete={canDelete}
-            deleteDisabledReason={selectionDisabledReason}
+            deleteDisabledReason={selectedIds.size === 0 ? t('hint.selectOne') : undefined}
             deleting={deleting}
             canGmailLogin={canGmailLogin}
             gmailLoginDisabledReason={gmailLoginDisabledReason}
@@ -256,7 +274,8 @@ export function MailAccountsPage() {
 
       <DeleteMailAccountConfirmModal
         open={showDeleteModal}
-        email={selectedAccount?.email ?? ''}
+        email={selectedAccounts[0]?.email ?? ''}
+        count={selectedAccounts.length}
         deleting={deleting}
         onClose={() => setShowDeleteModal(false)}
         onConfirm={() => void handleConfirmDelete()}

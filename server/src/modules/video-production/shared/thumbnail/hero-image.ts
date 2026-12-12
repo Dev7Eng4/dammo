@@ -13,6 +13,7 @@ import {
 import { metaBrowserService } from '../../../llm-browser/meta/meta.service.js';
 import { museBrowserService } from '../../../llm-browser/muse/muse.service.js';
 import { promptsSettingsService } from '../../../prompts/prompts-settings.service.js';
+import { withFlowJobLock } from '../../../llm-browser/flow/flow-job-lock.js';
 
 export const DEFAULT_HERO_IMAGE_FILENAME = 'background.jpg';
 const META_IMAGE_TIMEOUT_MS = 300_000;
@@ -114,7 +115,15 @@ export function listMetaImageProfiles(preferredId?: string): { profiles: ChromeP
  * Run one or more Flow single (`generateImage`) jobs in one Chrome session:
  * open profile once → generate sequentially → close once.
  */
-export async function runFlowImageGenerations(
+export function runFlowImageGenerations(
+  outputDir: string,
+  jobs: FlowImageJob[],
+  options?: RunFlowImageGenerationsOptions,
+): Promise<FlowImageGenerationResult[]> {
+  return withFlowJobLock('flow hero image', () => runFlowImageGenerationsUnlocked(outputDir, jobs, options));
+}
+
+async function runFlowImageGenerationsUnlocked(
   outputDir: string,
   jobs: FlowImageJob[],
   options?: RunFlowImageGenerationsOptions,

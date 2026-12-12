@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Default: warm illustrated everyday scene (cafe, living room, street) with two mascots in conflict, text on semi-transparent dark strips, white or yellow text, command huge in a red box. Alternative for the cold / gone-for-good theme: dark charcoal background with a red glow, the mascot as a dark figure with glowing eyes turning its back, huge white and red text. Red arrows allowed. Bottom-right corner clear.
+Default: warm illustrated everyday scene (cafe, living room, street) with two mascots in conflict, white or yellow text sitting directly on the illustration with NO strip, band or box behind it (very thick black outline plus a soft drop shadow), the command extra large in red with a thick white inner outline and black outer outline, no box behind it. Alternative for the cold / gone-for-good theme: dark charcoal background with a red glow, the mascot as a dark figure with glowing eyes turning its back, huge white and red text. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng. Chủ thể là 「優しい人」 (người xem) hay người gây hại. Dòng dưới là mệnh lệnh (「離れろ」) hay hệ quả (「二度と戻らない」「〇〇をやめる」). Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục 3 tầng. Chủ thể là 「優しい人」 (người xem) hay người gây hại. Dòng dưới là mệnh lệnh (「離れろ」) hay hệ quả (「二度と戻らない」「〇〇をやめる」). Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -26,7 +26,7 @@ CÁC FORMAT CỦA CỤM
 K8-P1. Một lần thôi + mệnh lệnh rời xa
    Dùng khi: nội dung nêu hành vi của người khác mà chỉ cần một lần là nên rời xa (hay nên trân trọng).
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 【心理学】一度でもされたら、その人からは離れてください｜本性が一度で分かる7つの行動
-   Composition thumbnail: TOP line = 「一度でもされたら」. The mascot turning away with a bag and a second character in the same art style pointing angrily; red arrow at the aggressor. BOTTOM = 「離れろ」 huge in a red box plus 「※絶対に許してはいけないこと7選」.
+   Composition thumbnail: TOP line = 「一度でもされたら」. The mascot turning away with a bag and a second character in the same art style pointing angrily; red arrow at the aggressor. BOTTOM = 「離れろ」 extra large in red with a thick white inner outline and black outer outline (no box behind it) plus 「※絶対に許してはいけないこと7選」.
    Luật thumbnail riêng: NGOẠI LỆ: được dùng 「離れろ」 và con số trong dòng ※. Không kích động trả thù.
 K8-P2. Người tốt khi đã nguội lạnh
    Dùng khi: nội dung về việc người tốt bụng nhẫn nhịn rồi rời đi, không quay lại.

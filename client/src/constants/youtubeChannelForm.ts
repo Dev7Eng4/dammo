@@ -101,6 +101,7 @@ export const CAPTION_STYLE_OPTIONS: { value: CaptionStyleKey }[] = [
   { value: 'bizudp_gothic' },
   { value: 'bizudp_gothic_red_white' },
   { value: 'bizudp_gothic_red_white_box' },
+  { value: 'bizudp_gothic_tight_box' },
   { value: 'zen_kaku' },
   { value: 'zen_kaku_blue_white' },
   { value: 'zen_kaku_blue_white_box' },

@@ -20,7 +20,13 @@ import type {
 } from '../../types/videoProductionScenes';
 import { RegenerateMetadataConfirmModal } from '../youtube-channels/RegenerateMetadataConfirmModal';
 import { Button, Select, useToast } from '../ui';
-import { CreateVideoConfirmModal, CreateVideoErrorModal } from './CreateVideoModals';
+import {
+  CreateVideoConfirmModal,
+  CreateVideoErrorModal,
+  isCreateVideoReady,
+  loadCreateVideoReadiness,
+  type CreateVideoReadiness,
+} from './CreateVideoModals';
 import { PRODUCTION_METADATA_FORM_ID } from './MetadataPanel';
 import { RegenerateScenesConfirmModal } from './RegenerateScenesConfirmModal';
 import { VideoProductionDetailPanel } from './VideoProductionDetailPanel';
@@ -103,8 +109,9 @@ export function useProductionVideoWorkspace(
   const [enqueueingRegenerate, setEnqueueingRegenerate] = useState(false);
   const [confirmRegenerateScenesOpen, setConfirmRegenerateScenesOpen] = useState(false);
   const [enqueueingRegenerateScenes, setEnqueueingRegenerateScenes] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProductionDetailTab>('scenes');
+  const [activeTab, setActiveTab] = useState<ProductionDetailTab>('motion');
   const [confirmCreateVideoOpen, setConfirmCreateVideoOpen] = useState(false);
+  const [createVideoReadiness, setCreateVideoReadiness] = useState<CreateVideoReadiness | null>(null);
   const [enqueueingCreateVideo, setEnqueueingCreateVideo] = useState(false);
   const [createVideoError, setCreateVideoError] = useState<string | null>(null);
   const [playbackVersion, setPlaybackVersion] = useState(0);
@@ -238,20 +245,26 @@ export function useProductionVideoWorkspace(
     if (scenesLoading) return t('production.createVideo.scenesLoading');
     if (scenesError || !scenesData) return t('production.createVideo.scenesLoadError');
     if (scenesData.scenes.length === 0) return t('production.createVideo.noScenes');
-    const missing = scenesData.scenes.filter((scene) => !scene.imageUrl).map((scene) => scene.index + 1);
-    if (missing.length > 0) {
-      return t('production.createVideo.missingImages', { scenes: missing.join(', ') });
-    }
     return null;
   }
 
-  function handleCreateVideoClick() {
+  /** Every image and every clip of the channel's video type is there: create at once; otherwise ask first. */
+  async function handleCreateVideoClick() {
     if (!selectedVideo || toolbarBusy) return;
     const reason = createVideoBlockReason();
     if (reason) {
       setCreateVideoError(reason);
       return;
     }
+    setEnqueueingCreateVideo(true);
+    const readiness = await loadCreateVideoReadiness(selectedVideo.channelId, selectedVideo.videoId);
+    setEnqueueingCreateVideo(false);
+    if (!mountedRef.current) return;
+    if (isCreateVideoReady(readiness)) {
+      void handleConfirmCreateVideo();
+      return;
+    }
+    setCreateVideoReadiness(readiness);
     setConfirmCreateVideoOpen(true);
   }
 
@@ -482,7 +495,7 @@ export function useProductionVideoWorkspace(
 
   // Shown at the top of the box, so it is seen and reachable without scrolling past the player or every scene.
   const topActions = !selectedVideo ? null : activeTab === 'video' ? (
-    <Button type="button" disabled={toolbarBusy} onClick={handleCreateVideoClick}>
+    <Button type="button" disabled={toolbarBusy} onClick={() => void handleCreateVideoClick()}>
       {assembleInProgress || enqueueingCreateVideo
         ? t('production.createVideo.creating')
         : t('production.createVideo.button')}
@@ -575,6 +588,7 @@ export function useProductionVideoWorkspace(
       <CreateVideoConfirmModal
         open={confirmCreateVideoOpen}
         creating={enqueueingCreateVideo}
+        readiness={createVideoReadiness}
         onClose={() => setConfirmCreateVideoOpen(false)}
         onConfirm={() => void handleConfirmCreateVideo()}
       />
@@ -582,5 +596,5 @@ export function useProductionVideoWorkspace(
     </>
   );
 
-  return { toolbarActions, detailPanel, modals, resetTab: () => setActiveTab('scenes') };
+  return { toolbarActions, detailPanel, modals, resetTab: () => setActiveTab('motion') };
 }

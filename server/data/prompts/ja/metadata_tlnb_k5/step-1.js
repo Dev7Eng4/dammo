@@ -16,9 +16,9 @@ CỤM CỦA KÊNH
 ====================================================
 GIAO DIỆN THUMBNAIL CỦA CỤM (cố định cho mọi video)
 ====================================================
-Clean, bright off-white or pale cream background with a simple uncluttered illustration (one or two mascots, a few props), lots of contrast. Text is the hero: very large black extra-bold gothic with the key word in red #E60012 or yellow highlight, thick outline only where needed. A thick red arrow at the mascot. Bottom-right corner clear.
+Clean, bright off-white or pale cream background with a simple uncluttered illustration (one or two mascots, a few props), lots of contrast. Text is the hero: very large black extra-bold gothic with the key word in red #E60012 or yellow highlight, thick outline only where needed. A thick red arrow only when the text names a person or prop that is hard to spot; by default no arrow. Bottom-right corner clear.
 
-BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục chữ trên – hình giữa hoặc chữ trái – hình phải; nền sáng sạch như tấm bảng. Dòng trên mở bằng 「実は、この特徴がある人は」 hay 「学歴関係なく」, dòng dưới là lời phán to màu đỏ 「本当に頭がいい人」「一番賢いのは無言で去る人」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Mũi tên đỏ dày chỉ vào người hay đồ vật đang được nói tới. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
+BỐ CỤC CỦA CỤM (ưu tiên hơn Composition của các format cũ bên dưới): Bố cục chữ trên – hình giữa hoặc chữ trái – hình phải; nền sáng sạch như tấm bảng. Dòng trên mở bằng 「実は、この特徴がある人は」 hay 「学歴関係なく」, dòng dưới là lời phán to màu đỏ 「本当に頭がいい人」「一番賢いのは無言で去る人」. Dòng chốt bắt đầu bằng ※ là thiết bị chung của ngách (ví dụ 「※実は頭がいい人です」「※第1位は意外」). Chữ đặt thẳng lên hình, KHÔNG có dải, hộp hay khung nền sau chữ; chỉ viền đen rất dày và bóng đổ. Mũi tên đỏ dày chỉ dùng khi chữ nhắc tới người hay đồ vật khó thấy; mặc định không có mũi tên. Khi nội dung nói về một người khác, vẽ HAI nhân vật cùng NÉT VẼ của mascot: mascot chính là chính nó, nhân vật thứ hai mang đúng tuổi và giới của vai (con trưởng thành tuổi 30–40, con dâu, vợ, bạn cùng tuổi...), không phải bản sao của mascot và không vẽ người thật. Mệnh lệnh thể thường ngắn (〜ろ / 〜るな / 〜とけ) chỉ dùng khi bênh vực người xem trước người khác hay trước nỗi lo (離れろ, ほうっておけ); khi sửa hành vi của chính người xem thì dùng 〜なさい / 〜ないで / やめなさい.
 
 ====================================================
 CÁC FORMAT CỦA CỤM
@@ -26,7 +26,7 @@ CÁC FORMAT CỦA CỤM
 K5-P1. Lời phán 「本当に頭がいい人」
    Dùng khi: nội dung nêu dấu hiệu đời thường của người thông minh thật (không cần bằng cấp).
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): 【雑学】学歴関係なく本当に頭がいい人の特徴６選 / 実は、この特徴がある人は本当に頭がいい人
-   Composition thumbnail: TOP line = 「実は、この特徴がある人は」 in black, BOTTOM = 「本当に頭がいい人」 huge in red. Middle: the mascot doing the everyday sign (taking notes quietly, listening at a meeting), red arrow pointing at it.
+   Composition thumbnail: TOP line = 「実は、この特徴がある人は」 in black, BOTTOM = 「本当に頭がいい人」 huge in red. Middle: the mascot doing the everyday sign (taking notes quietly, listening at a meeting), a red arrow at it only if it is hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được mở đầu 「実は」 và nói thẳng 「本当に頭がいい人」 (thay cho 才能 / 能力, vì 才能 ra view thấp nhất cụm).
 K5-P2. Người im lặng mới là người giỏi
    Dùng khi: nội dung nói về người trầm, rút lui, không phô trương nhưng sáng suốt.
@@ -41,7 +41,7 @@ K5-P3. Mệnh lệnh cho người hướng nội
 K5-A. Câu bỏ lửng 「本人も気づいていない」
    Dùng khi: nội dung nêu một hành vi đời thường lộ ra tài năng.
    Mẫu title (lấy từ video view cao, CHỈ học cấu trúc, không chép): ※本人も気づいていない、なぜか道を聞かれる人の特徴5選 / 実は、よく道を聞かれる人は…
-   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in a solid black box that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; one thick red arrow points at the mascot or the key prop.
+   Composition thumbnail: Up to three text lines: a small lead-in 「実は」, the concrete subject phrase large (who / which behaviour, key word in the accent color), and a last short line in white with a very thick black outline (no box behind it) that stops mid-sentence (「ほとんどが…」 or ending with 「は…」). The mascot shows that exact behaviour; a thick red arrow at the mascot or the key prop only if it would otherwise be hard to spot.
    Luật thumbnail riêng: NGOẠI LỆ: được bỏ lửng câu (kết bằng 「は…」「ほとんどが…」) vì đây là kiểu thumbnail CTR cao nhất; nhưng chủ thể phải cụ thể (sai: 「その理由は…」). Được giữ cụm chủ thể của title.
 K5-B. Danh sách + ※ 「学歴関係なく」
    Dùng khi: nội dung liệt kê đặc điểm của người thông minh thật.

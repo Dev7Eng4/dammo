@@ -27,6 +27,20 @@ export function createChromeProfilesRoutes() {
     return c.json({ item });
   });
 
+  /** Rest a profile for Muse by hand (account out of quota that Muse did not report): `{ media, hours }`. */
+  app.post('/:id/muse-rest', async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as { media?: unknown; hours?: unknown };
+    const hours = Number(body.hours);
+    if ((body.media !== 'image' && body.media !== 'video') || !Number.isFinite(hours) || hours <= 0 || hours > 24 * 14) {
+      return c.json({ error: 'media must be image|video and hours 0–336', code: 'INVALID_MUSE_REST' }, 400);
+    }
+    const item = chromeProfilesService.setMuseRest(c.req.param('id'), body.media, {
+      until: new Date(Date.now() + hours * 3_600_000).toISOString(),
+      kind: 'manual',
+    });
+    return c.json({ item });
+  });
+
   /** End a Muse rest early: `?media=image|video`, or both when omitted. */
   app.delete('/:id/muse-rest', (c) => {
     const media = c.req.query('media');
