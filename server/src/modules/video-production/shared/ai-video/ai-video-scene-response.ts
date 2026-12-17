@@ -1,5 +1,6 @@
 import type { LlmBrowserResponse } from '../../../llm-browser/core/types.js';
 import { extractJsonText } from '../meta/meta-response.js';
+import { stripSubtitleSpace } from './ai-video-full-frame.js';
 import type { AiVideoCharacterReference, AiVideoScenePrompt } from './ai-video.types.js';
 
 const SRT_TIMESTAMP_RE = /^\d{2}:\d{2}:\d{2}[,.]\d{3}$/;
@@ -60,7 +61,8 @@ function validateScenePrompt(
     return validateTitleScene(value);
   }
 
-  const prompt = typeof value.prompt === 'string' ? value.prompt.trim() : '';
+  // Pictures fill the frame: a clause asking for room for subtitles is dropped (ai-video-full-frame.ts).
+  const prompt = typeof value.prompt === 'string' ? stripSubtitleSpace(value.prompt.trim()) : '';
   if (!prompt) {
     return null;
   }

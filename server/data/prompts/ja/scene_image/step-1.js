@@ -45,10 +45,10 @@ CẤU TRÚC PROMPT
 Style chủ đạo: ${style}.
 
 LOẠI A:
-"${style}. [CHARACTER BLOCK chép nguyên văn], [hành động và biểu cảm rất rõ, 1 câu], [bối cảnh tối thiểu + tối đa 3 đồ vật], the scene fades softly into an off-white background with a gentle vignette, one clear subject, 16:9 composition with the subject centered and about 18 percent empty space kept at the bottom for subtitles. No text, no letters, no words, no numbers, no speech bubbles, no signs with writing, no labels on packages, no watermark, no border, no collage, no extra people."
+"${style}. [CHARACTER BLOCK chép nguyên văn], [hành động và biểu cảm rất rõ, 1 câu], [bối cảnh tối thiểu + tối đa 3 đồ vật], the scene fades softly into an off-white background with a gentle vignette, one clear subject, 16:9 full-frame composition with the subject centered, the picture filling the whole frame edge to edge. No text, no letters, no words, no numbers, no speech bubbles, no signs with writing, no labels on packages, no watermark, no border, no collage, no extra people."
 
 LOẠI B:
-"${style}. [Chủ thể duy nhất hoặc cặp vật thể, mô tả hình dáng và màu sắc cụ thể, vị trí trên đĩa hoặc bát], on an off-white background with a soft fading vignette, centered, simple and clean, 16:9 composition with about 18 percent empty space kept at the bottom for subtitles. No text, no letters, no words, no numbers, no speech bubbles, no arrows, no callout lines, no charts, no labels, no background room, no furniture, no watermark, no border, no collage."
+"${style}. [Chủ thể duy nhất hoặc cặp vật thể, mô tả hình dáng và màu sắc cụ thể, vị trí trên đĩa hoặc bát], on an off-white background with a soft fading vignette, centered, simple and clean, 16:9 full-frame composition filling the whole frame edge to edge. No text, no letters, no words, no numbers, no speech bubbles, no arrows, no callout lines, no charts, no labels, no background room, no furniture, no watermark, no border, no collage."
 
 Quy tắc bổ sung:
 - Không bao giờ để chữ trên bao bì, biển hiệu, nhãn chai. Chai mayonnaise, hộp, lon phải trơn, không nhãn chữ.

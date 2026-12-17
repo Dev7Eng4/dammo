@@ -77,7 +77,7 @@ export function ChannelVideoMotionStep({ channelId, videoId }: ChannelVideoMotio
     <div className="space-y-3 px-4 py-4">
       {job?.message || job?.error ? (
         <p className={cn('text-xs', job.status === 'failed' ? 'text-danger' : job.status === 'running' ? 'text-info' : 'text-muted-foreground')}>
-          {job.status === 'failed' ? job.error : job.message}
+          {job.status === 'failed' ? t('motion.lastFailed', { error: job.error }) : job.message}
         </p>
       ) : null}
       <MotionStep
@@ -85,7 +85,7 @@ export function ChannelVideoMotionStep({ channelId, videoId }: ChannelVideoMotio
         imageUrl={(scene) => channelVideoSceneImageUrl(channelId, videoId, scene)}
         clipUrl={(scene) => channelVideoSceneClipUrl(channelId, videoId, scene)}
         reloadKey={reloadKey}
-        motionDefault={state.motionDefault === 'scenes' ? 'intro' : state.motionDefault}
+        motionDefault={state.motionDefault}
         working={running}
         disabled={busy || running}
         onGenerate={(mode, indexes, provider) => void act(() => generateChannelVideoClips(channelId, videoId, mode, indexes, provider))}

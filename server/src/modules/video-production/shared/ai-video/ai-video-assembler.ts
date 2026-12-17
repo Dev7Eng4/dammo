@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { loadMangaPlacements } from './ai-video-manga-plan.js';
 import path from 'node:path';
 import { formatClockDuration, getAudioDurationSeconds } from '../../../../infrastructure/ffmpeg/ffmpeg-probe.js';
 import {
@@ -234,12 +235,18 @@ export async function assembleReupAiSlideshowVideo(
   const resolvedCaptionStyleKey = resolveCaptionStyleKey(captionStyleKey);
   const captionsEnabled = !isCaptionDisabled(captionStyleKey);
   if (captionsEnabled) {
+    const mangaPlacements =
+      getCaptionStylePreset(resolvedCaptionStyleKey).assLayout === 'manga_vertical'
+        ? loadMangaPlacements(workDir, scaledScenes)
+        : undefined;
+    if (mangaPlacements?.length) log(`[ai-video] Manga captions: corners planned for ${mangaPlacements.length} scene(s)`);
     convertSrtToAss(activeSubtitlePath, tempAssPath, {
       captionStyleKey: resolvedCaptionStyleKey,
       japaneseStyle: useJaSubtitleStyle,
       fontFile: assets.fontPath,
       showDisclaim,
       disclaimerText,
+      mangaPlacements,
     });
   }
   const subPathEscaped = escapePathForFfmpegSubtitles(tempAssPath);

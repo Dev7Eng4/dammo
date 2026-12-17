@@ -1,5 +1,5 @@
-import { Clapperboard, Copy, Film, ImageIcon, Replace, Undo2 } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowUp, Clapperboard, Copy, Film, ImageIcon, LocateFixed, Replace, Undo2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ManualMotionMode, ManualSceneItem } from '../../api/manualVideo'
 import type { MediaBrowserProvider } from '../../types/prompt'
@@ -12,28 +12,6 @@ import { CLIP_MAX_SEC, clipWindowSec, planScheduledClips, toSec } from './clipSc
 /** Same values as the server: intro window, longest Flow / Muse clip. */
 const INTRO_SEC = 60
 const CLIP_SEC = CLIP_MAX_SEC
-const MODES: ManualMotionMode[] = ['intro', 'interleaved', 'full', 'scenes']
-const PROVIDERS: MediaBrowserProvider[] = ['flow', 'muse', 'meta']
-/** Remembered per browser: the last clip maker picked in this step. Unset → the "Tạo video" choice in Settings. */
-const PROVIDER_STORAGE_KEY = 'motion.clipProvider'
-
-function readStoredProvider(): MediaBrowserProvider | null {
-  try {
-    const value = window.localStorage.getItem(PROVIDER_STORAGE_KEY)
-    return value === 'muse' || value === 'flow' || value === 'meta' ? value : null
-  } catch {
-    return null
-  }
-}
-
-function storeProvider(provider: MediaBrowserProvider): void {
-  try {
-    window.localStorage.setItem(PROVIDER_STORAGE_KEY, provider)
-  } catch {
-    // Private window or blocked storage: the choice just is not remembered.
-  }
-}
-
 
 function shortTime(srt: string): string {
   return srt.replace(/^00:/, '').replace(/,\d+$/, '')
@@ -72,21 +50,18 @@ export function MotionStep({
   const { t } = useTranslation('manual')
   const { toast } = useToast()
   const [scenes, setScenes] = useState<ManualSceneItem[] | null>(null)
-  const [mode, setMode] = useState<ManualMotionMode>(motionDefault === 'none' ? 'intro' : motionDefault)
+  // Which scenes become clips follows the channel's video type; a channel of still images picks by hand.
+  const mode: ManualMotionMode = motionDefault === 'none' ? 'scenes' : motionDefault
   const [picked, setPicked] = useState<Set<number>>(() => new Set())
-  const [provider, setProvider] = useState<MediaBrowserProvider>(() => readStoredProvider() ?? 'flow')
+  /** Scene the "next clip" button last moved to (highlighted in the grid). */
+  const [focused, setFocused] = useState<number | null>(null)
+  // The clip maker is the "Tạo video" choice in Settings → Công cụ AI.
+  const [provider, setProvider] = useState<MediaBrowserProvider | null>(null)
 
-  // No choice made in this browser yet: start on the clip maker picked in Settings → Công cụ AI.
   useAbortableEffect(async (signal) => {
-    if (readStoredProvider()) return
     const { item } = await fetchPromptSettings({ signal })
-    if (!signal.aborted && !readStoredProvider()) setProvider(item.defaultVideoProvider)
+    if (!signal.aborted) setProvider(item.defaultVideoProvider)
   }, [])
-
-  function pickProvider(value: MediaBrowserProvider) {
-    setProvider(value)
-    storeProvider(value)
-  }
 
   useAbortableEffect(
     async (signal) => {
@@ -96,6 +71,26 @@ export function MotionStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [reloadKey],
   )
+
+  // The page scrolls inside a panel, not the window: find that panel to show and use "back to top".
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [scroller, setScroller] = useState<HTMLElement | null>(null)
+  const [scrolled, setScrolled] = useState(false)
+  const loaded = scenes !== null
+  useEffect(() => {
+    let node = rootRef.current?.parentElement ?? null
+    while (node && !/(auto|scroll)/.test(getComputedStyle(node).overflowY)) node = node.parentElement
+    const target: HTMLElement | Window = node ?? window
+    const read = () => setScrolled((node ? node.scrollTop : window.scrollY) > 400)
+    setScroller(node)
+    read()
+    target.addEventListener('scroll', read, { passive: true })
+    return () => target.removeEventListener('scroll', read)
+  }, [loaded])
+
+  function scrollToTop() {
+    ;(scroller ?? window).scrollTo({ top: 0, behavior: 'smooth' })
+  }
 
   if (scenes === null) return <div className="h-24 animate-pulse rounded-lg bg-muted" />
 
@@ -119,6 +114,8 @@ export function MotionStep({
   const frozen = targets.filter((scene) => shownSec(scene) > CLIP_SEC)
   const frozenSec = Math.round(frozen.reduce((sum, scene) => sum + shownSec(scene) - CLIP_SEC, 0))
   const clipCount = scenes.filter((scene) => scene.hasClip).length
+  // Clips outside the schedule (made by hand or under an older plan) are still used when the video is built.
+  const extraClips = scenes.filter((scene) => scene.hasClip && !targets.includes(scene)).length
 
   function copyPrompt(scene: ManualSceneItem) {
     const text = scene.motionPrompt ?? ''
@@ -126,6 +123,18 @@ export function MotionStep({
       () => toast.success(t('motion.promptCopied', { index: scene.index + 1 })),
       () => toast.error(text),
     )
+  }
+
+  // Scenes still waiting for a clip, in video order: the planned ones, or (picking by hand with nothing
+  // ticked) every scene that could take one.
+  const waiting = todo.length > 0 || mode !== 'scenes' ? todo : scenes.filter((scene) => eligible(scene) && !scene.hasClip)
+
+  /** Scrolls to the next scene that still needs a clip after the last one visited, wrapping to the first. */
+  function goToNextClip() {
+    const next = waiting.find((scene) => focused === null || scene.index > focused) ?? waiting[0]
+    if (!next) return
+    setFocused(next.index)
+    document.getElementById(`motion-scene-${next.index}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   function toggle(index: number) {
@@ -138,44 +147,31 @@ export function MotionStep({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-1.5">
-        <span className="section-label">{t('motion.mode')}</span>
-        <div className="flex flex-wrap gap-1.5">
-          {MODES.map((value) => (
-            <Button key={value} size="sm" className="h-7 px-2.5" variant={mode === value ? 'primary' : 'secondary'} onClick={() => setMode(value)}>
-              {modeLabel(value)}
-            </Button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {motionDefault === 'none' ? t('motion.channelImages') : t('motion.channelDefault', { mode: modeLabel(motionDefault) })}
-        </p>
-      </div>
+    <div ref={rootRef} className="space-y-3">
+      <p className="text-xs text-muted-foreground">
+        {t('motion.fromSettings', {
+          mode: motionDefault === 'none' ? t('motion.handPicked') : modeLabel(motionDefault),
+          provider: provider ? t(`motion.providers.${provider}`) : '…',
+        })}
+      </p>
 
-      <div className="space-y-1.5">
-        <span className="section-label">{t('motion.provider')}</span>
-        <div className="flex flex-wrap gap-1.5">
-          {PROVIDERS.map((value) => (
-            <Button key={value} size="sm" className="h-7 px-2.5" variant={provider === value ? 'primary' : 'secondary'} onClick={() => pickProvider(value)}>
-              {t(`motion.providers.${value}`)}
-            </Button>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">{t(`motion.providerHint.${provider}`)}</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
+      {/* Stays at the top while scrolling the grid, so "next scene" can be clicked again from anywhere. */}
+      <div className="sticky top-0 z-10 -mx-2 flex flex-wrap items-center gap-2 bg-surface/95 px-2 py-1.5 backdrop-blur">
         <Button
           size="sm" className="h-7 px-2.5"
-          disabled={disabled || todo.length === 0}
-          onClick={() => onGenerate(mode, mode === 'scenes' ? todo.map((scene) => scene.index) : undefined, provider)}
+          disabled={disabled || todo.length === 0 || !provider}
+          onClick={() => provider && onGenerate(mode, mode === 'scenes' ? todo.map((scene) => scene.index) : undefined, provider)}
         >
           <Clapperboard className="size-4" />
           {working ? t('motion.working') : t('motion.run', { count: todo.length })}
         </Button>
+        <Button size="sm" className="h-7 px-2.5" variant="secondary" disabled={waiting.length === 0} onClick={goToNextClip}>
+          <LocateFixed className="size-4" />
+          {t('motion.next', { count: waiting.length })}
+        </Button>
         <span className="text-xs text-muted-foreground">
           {t('motion.summary', { targets: targets.length, done: targets.length - todo.length, clips: clipCount, total: scenes.length })}
+          {extraClips > 0 ? ` · ${t('motion.extraClips', { count: extraClips })}` : ''}
         </span>
       </div>
       {frozen.length > 0 ? (
@@ -186,7 +182,15 @@ export function MotionStep({
         {scenes.map((scene) => {
           const isTarget = targets.includes(scene)
           return (
-            <li key={`${scene.index}-${scene.clipVersion}`} className={cn('card-surface flex flex-col gap-2 p-2', isTarget && !scene.hasClip && 'border-info/50')}>
+            <li
+              key={`${scene.index}-${scene.clipVersion}`}
+              id={`motion-scene-${scene.index}`}
+              className={cn(
+                'card-surface flex scroll-mt-14 flex-col gap-2 p-2',
+                isTarget && !scene.hasClip && 'border-info/50',
+                focused === scene.index && 'ring-2 ring-primary',
+              )}
+            >
               <div className="relative aspect-video w-full overflow-hidden rounded-md bg-muted">
                 {scene.hasClip ? (
                   <video
@@ -235,7 +239,7 @@ export function MotionStep({
                     {t('motion.remove')}
                   </Button>
                 ) : eligible(scene) ? (
-                  <Button size="sm" className="h-7 px-2.5" variant="secondary" disabled={disabled} onClick={() => onGenerate('scenes', [scene.index], provider)}>
+                  <Button size="sm" className="h-7 px-2.5" variant="secondary" disabled={disabled || !provider} onClick={() => provider && onGenerate('scenes', [scene.index], provider)}>
                     <Clapperboard className="size-3.5" />
                     {t('motion.one')}
                   </Button>
@@ -275,6 +279,18 @@ export function MotionStep({
           )
         })}
       </ul>
+      {scrolled ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="fixed right-6 bottom-6 z-20 size-10 rounded-full p-0 shadow-lg"
+          title={t('motion.toTop')}
+          aria-label={t('motion.toTop')}
+          onClick={scrollToTop}
+        >
+          <ArrowUp className="size-5" />
+        </Button>
+      ) : null}
     </div>
   )
 }

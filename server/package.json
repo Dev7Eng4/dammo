@@ -51,6 +51,7 @@
     "audience": "tsx src/scripts/audience-cli.ts",
     "scene": "tsx src/scripts/scene-cli.ts",
     "motion": "tsx src/scripts/motion-cli.ts",
+    "manga": "tsx src/scripts/manga-cli.ts",
     "flow-length-check": "tsx src/scripts/flow-length-check.ts"
   },
   "devDependencies": {

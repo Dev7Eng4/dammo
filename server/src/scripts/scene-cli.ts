@@ -22,6 +22,7 @@ import { executePromptTemplate } from '../modules/prompts/prompts.file-store.js'
 import { srtTimestampToMs } from '../infrastructure/subtitle/srt-utils.js';
 import { loadTranscriptCuesFromSrt } from '../modules/video-production/shared/ai-video/ai-video-transcript.js';
 import { tryParseAiVideoSceneResponse } from '../modules/video-production/shared/ai-video/ai-video-scene-response.js';
+import { findSubtitleSpace, stripSubtitleSpace } from '../modules/video-production/shared/ai-video/ai-video-full-frame.js';
 import { buildAiScenePromptsFile, findOverlappingScenes } from '../modules/video-production/shared/ai-video/ai-video-scene-prompts-store.js';
 import { FALLBACK_MASCOT_PROFILE, findMascotScenePromptIssue } from '../modules/video-production/shared/ai-video/ai-video-mascot-profile.js';
 import { CHANNEL_MASCOT_CHARACTER_ID, resolveChannelMascotImagePath } from '../modules/video-production/shared/ai-video/ai-video-channel-mascots.js';
@@ -262,6 +263,8 @@ async function resolveFlow(ref: VideoRef): Promise<Flow> {
   const rules = await executePromptTemplate(destination.language, key, args);
   const blocks = [...rules.matchAll(/^([A-Z][A-Z ]*BLOCK)[^\n]*nguyên văn[^\n]*:\s*\n\s*"([^"]+)"/gm)].map(match => ({ name: match[1]!.trim(), text: match[2]!.trim(), required: true }));
   blocks.push(...extraBlocks);
+  // A style rule that still asks for room for subtitles must not carry it into every scene.
+  for (const block of blocks) block.text = stripSubtitleSpace(block.text);
   const forbiddenLine = /TỪ CẤM[^\n]*\n([^\n]+)/.exec(rules)?.[1] ?? '';
   const forbidden = forbiddenLine
     .split(/[,.]/)
@@ -445,6 +448,8 @@ function checkPlan(
     if (/[぀-ヿ㐀-鿿]|[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(prompt)) errors.push(`${at(index)}: prompt phải viết tiếng Anh`);
     if (/\{\{[^}]+\}\}/.test(prompt)) errors.push(`${at(index)}: còn ${/\{\{[^}]+\}\}/.exec(prompt)![0]} chưa thay được (tên khối sai?)`);
     for (const block of flow.blocks) if (block.required && !prompt.includes(block.text)) errors.push(`${at(index)}: thiếu ${block.name} nguyên văn (viết {{${block.name}}})`);
+    const subtitleSpace = findSubtitleSpace(prompt);
+    if (subtitleSpace.length) errors.push(`${at(index)}: ảnh phải kín khung, bỏ cụm chừa chỗ phụ đề "${subtitleSpace[0]}"`);
     const part = scenePart(prompt, flow);
     const banned = flow.forbidden.find(word => new RegExp(`\\b${word.replace(/[-]/g, '\\-')}\\b`, 'i').test(part));
     if (banned) errors.push(`${at(index)}: phần cảnh dùng từ cấm "${banned}"`);

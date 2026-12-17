@@ -44,10 +44,17 @@ describe('selectScenesForVideo', () => {
 });
 
 describe('buildSceneMotionPrompt', () => {
-  test('keeps the scene context but bounds its length', () => {
-    const prompt = buildSceneMotionPrompt(`  a   quiet   room ${'x'.repeat(1000)}`);
-    assert.match(prompt, /Scene: a quiet room/);
-    assert.ok(prompt.length < 1100);
+  test('carries the whole scene prompt (what "Copy prompt" shows is what is sent)', () => {
+    const scene = `an old man on a train platform, ${Array.from({ length: 30 }, (_, i) => `detail ${i}`).join(', ')}, no text`;
+    const prompt = buildSceneMotionPrompt(`  ${scene.replace(/ /g, '   ')} `);
+    assert.ok(prompt.endsWith(`Scene: ${scene}`));
+  });
+
+  test('cuts only a runaway scene prompt, at a whole clause', () => {
+    const prompt = buildSceneMotionPrompt(`a quiet room, ${Array.from({ length: 300 }, (_, i) => `item ${i}`).join(', ')}`);
+    assert.match(prompt, /Scene: a quiet room, item 0/);
+    assert.ok(prompt.length < 2200);
+    assert.match(prompt, /item \d+\.$/);
   });
 
   test('uses the scene motion when one was written for it', () => {

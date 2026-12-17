@@ -26,6 +26,7 @@ export const CAPTION_STYLE_KEYS = [
   'bizudp_gothic_red_white',
   'bizudp_gothic_red_white_box',
   'bizudp_gothic_tight_box',
+  'manga_vertical',
   'zen_kaku',
   'zen_kaku_blue_white',
   'zen_kaku_blue_white_box',
@@ -45,8 +46,10 @@ export type CaptionStyleKey = (typeof CAPTION_STYLE_KEYS)[number];
 /**
  * `tight_box`: a half-see-through dark box hugs each caption line (ASS BorderStyle 3) under
  * white text with a thin dark outline. No full-width band is drawn.
+ * `manga_vertical`: vertical text (縦書き) in a manga box: narration in a square box top-right,
+ * a character's 「…」 line in a speech bubble (see manga-caption.ts).
  */
-export type CaptionAssLayout = 'single' | 'glow_dual' | 'tight_box';
+export type CaptionAssLayout = 'single' | 'glow_dual' | 'tight_box' | 'manga_vertical';
 
 export interface CaptionStylePreset {
   key: CaptionStyleKey;
@@ -72,6 +75,8 @@ export interface CaptionStylePreset {
   /** tight_box: box colour (&HAABBGGRR) and the padding between text and box edge (px). */
   boxColor?: string;
   boxPaddingPx?: number;
+  /** Font line height ÷ em (hhea ascent + descent). ASS sizes fonts by line height, manga layout needs the em. */
+  fontLineHeightRatio?: number;
 }
 
 type CaptionStyleDualBaseId =
@@ -299,6 +304,20 @@ export const CAPTION_STYLE_PRESETS: Record<Exclude<CaptionStyleKey, typeof CAPTI
     assLayout: 'tight_box',
     boxColor: '&H48000000',
     boxPaddingPx: 14,
+  },
+  manga_vertical: {
+    key: 'manga_vertical',
+    label: 'Manga vertical (narration box + speech bubble)',
+    // Soft, medium-weight gothic: inside a white box the text needs no heavy stroke to stay readable.
+    fontRelPath: 'fonts/ZenKakuGothicNew-Medium.ttf',
+    fontAssName: 'Zen Kaku Gothic New Medium',
+    fontSize: 87,
+    fontLineHeightRatio: 1.448,
+    primaryColor: '&H00101010',
+    showBackgroundBox: false,
+    outlinePx: 0,
+    shadowPx: 0,
+    assLayout: 'manga_vertical',
   },
   noto_serif: {
     key: 'noto_serif',

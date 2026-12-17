@@ -117,6 +117,10 @@ const STILL_RE =
 
 /** A scene the scene LLM marked as a clip (`clip: true`) beats any unmarked one in the same window. */
 const LLM_MARK_BONUS = 20;
+/** A marked scene may start from this share of the band's shortest gap after the last clip… */
+const LLM_MARK_GAP_MIN = 0.5;
+/** …up to this multiple of its longest gap. */
+const LLM_MARK_GAP_MAX = 1.5;
 
 function momentScore(prompt: string): number {
   return (EMOTION_RE.test(prompt) ? -2 : 0) + (STILL_RE.test(prompt) ? 4 : 0);
@@ -136,6 +140,9 @@ export function planScheduledClips(scenes: AiVideoScenePrompt[], audioSpeed = 1)
   const startSec = (index: number) => srtTimestampToMs(scenes[index]!.startTime) / 1_000;
   const endSec = (index: number) => srtTimestampToMs(scenes[index]!.endTime) / 1_000;
   const eligible = (index: number) => Boolean(scenes[index]?.path?.trim()) && !isTitleScene(scenes[index]!);
+  const hasClip = (index: number) => Boolean(scenes[index]?.videoPath);
+  /** Marked by the scene LLM, or its clip already made: a fixed point of the schedule. */
+  const anchored = (index: number) => Boolean(scenes[index]?.clip) || hasClip(index);
   const totalSec = endSec(count - 1);
   const midSec = clipScheduleMidSec(totalSec);
 
@@ -162,7 +169,7 @@ export function planScheduledClips(scenes: AiVideoScenePrompt[], audioSpeed = 1)
       eligible(index + span) &&
       !chapterStarts.has(index + span) &&
       // Outside the intro (where every scene is marked) a marked scene keeps its own clip.
-      !(scenes[index + span]!.clip && startSec(index + span) >= CLIP_SCHEDULE_INTRO_SEC) &&
+      !(anchored(index + span) && startSec(index + span) >= CLIP_SCHEDULE_INTRO_SEC) &&
       windowSec(index, span + 1) <= CLIP_SCHEDULE_MAX_CLIP_SEC + CLIP_WINDOW_TOLERANCE_SEC
     ) {
       span += 1;
@@ -203,10 +210,21 @@ export function planScheduledClips(scenes: AiVideoScenePrompt[], audioSpeed = 1)
   const pickNext = (minGap: number, maxGap: number, limitSec: number, chapterBonus: number): PlannedClip | null => {
     const from = lastStart() + minGap;
     const to = Math.min(lastStart() + maxGap, limitSec);
+    // The LLM marks each band on its own (it cannot see the last clip of the band before), so a marked
+    // scene counts in a wider window: otherwise one mark a little early skips it and every later mark.
+    const markFrom = lastStart() + minGap * LLM_MARK_GAP_MIN;
+    const markTo = Math.min(lastStart() + maxGap * LLM_MARK_GAP_MAX, limitSec);
+    // A clip already made (under an earlier plan or by hand) is kept first: the schedule fills the gaps
+    // around existing clips instead of asking for new ones right next to them.
+    for (let index = cursor; index < count && startSec(index) < Math.max(to, markTo); index += 1) {
+      if (eligible(index) && hasClip(index) && startSec(index) >= markFrom) return { index, span: spanFor(index, 3) };
+    }
     let best: PlannedClip | null = null;
     let bestScore = Infinity;
-    for (let index = cursor; index < count && startSec(index) < to; index += 1) {
-      if (!eligible(index) || startSec(index) < from) continue;
+    for (let index = cursor; index < count && startSec(index) < Math.max(to, markTo); index += 1) {
+      if (!eligible(index)) continue;
+      const marked = anchored(index);
+      if (marked ? startSec(index) < markFrom : startSec(index) < from || startSec(index) >= to) continue;
       const span = spanFor(index, 3);
       const score =
         fitCost(index, span) +
@@ -236,7 +254,7 @@ export function planScheduledClips(scenes: AiVideoScenePrompt[], audioSpeed = 1)
   // Second half: only where a chapter starts (a title card before it, or the LLM marked the scene).
   for (let index = cursor; index < count; index += 1) {
     if (index < cursor || startSec(index) < midSec || !eligible(index)) continue;
-    if (chapterStarts.has(index) ? startSec(index) < lastStart() + 20 : !scenes[index]!.clip || startSec(index) < lastStart() + 45) continue;
+    if (chapterStarts.has(index) ? startSec(index) < lastStart() + 20 : !anchored(index) || startSec(index) < lastStart() + 45) continue;
     take(index, spanFor(index, 3));
   }
   return picked;

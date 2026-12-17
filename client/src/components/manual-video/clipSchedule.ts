@@ -14,6 +14,8 @@ const CLIP_WINDOW_TOLERANCE_SEC = 0.5
 const DENSE_UNTIL_SEC = 180
 /** A scene the scene LLM marked for a clip beats any unmarked one in the same window. */
 const LLM_MARK_BONUS = 20
+const LLM_MARK_GAP_MIN = 0.5
+const LLM_MARK_GAP_MAX = 1.5
 
 const EMOTION_RE =
   /\b(?:smil\w*|tears?|tearful|cry\w*|weep\w*|laugh\w*|surpris\w*|shock\w*|gasp\w*|realiz\w*|realis\w*|sigh\w*|relie\w*|hug\w*|embrac\w*|wav\w*|nod\w*|worr\w*|anxious|lonel\w*|sad\w*|joy\w*|delight\w*|startl\w*|blush\w*|frown\w*|tremb\w*|steam\w*|breez\w*|wind|falling|drifting|flickering|glow\w*)\b/i
@@ -45,6 +47,7 @@ export function planScheduledClips(scenes: ManualSceneItem[]): PlannedClip[] {
   const start = (i: number) => toSec(scenes[i]!.startTime)
   const isTitle = (i: number) => scenes[i]!.title !== undefined
   const eligible = (i: number) => scenes[i]!.hasImage && !isTitle(i)
+  const anchored = (i: number) => Boolean(scenes[i]!.clip) || scenes[i]!.hasClip
   const midSec = Math.max(DENSE_UNTIL_SEC, toSec(scenes[count - 1]!.endTime) / 2)
 
   const chapterStarts = new Set<number>()
@@ -64,7 +67,7 @@ export function planScheduledClips(scenes: ManualSceneItem[]): PlannedClip[] {
       i + span < count &&
       eligible(i + span) &&
       !chapterStarts.has(i + span) &&
-      !(scenes[i + span]!.clip && start(i + span) >= CLIP_SCHEDULE_INTRO_SEC) &&
+      !(anchored(i + span) && start(i + span) >= CLIP_SCHEDULE_INTRO_SEC) &&
       windowSec(i, span + 1) <= CLIP_MAX_SEC + CLIP_WINDOW_TOLERANCE_SEC
     ) {
       span += 1
@@ -100,10 +103,19 @@ export function planScheduledClips(scenes: ManualSceneItem[]): PlannedClip[] {
   const pickNext = (minGap: number, maxGap: number, limitSec: number, chapterBonus: number): PlannedClip | null => {
     const from = lastStart() + minGap
     const to = Math.min(lastStart() + maxGap, limitSec)
+    // Same as the server: a scene the LLM marked counts in a wider window (it marks each band on its own).
+    const markFrom = lastStart() + minGap * LLM_MARK_GAP_MIN
+    const markTo = Math.min(lastStart() + maxGap * LLM_MARK_GAP_MAX, limitSec)
+    // Same as the server: a clip already made is kept first, the schedule fills the gaps around it.
+    for (let i = cursor; i < count && start(i) < Math.max(to, markTo); i += 1) {
+      if (eligible(i) && scenes[i]!.hasClip && start(i) >= markFrom) return { index: i, span: spanFor(i, 3) }
+    }
     let best: PlannedClip | null = null
     let bestScore = Infinity
-    for (let i = cursor; i < count && start(i) < to; i += 1) {
-      if (!eligible(i) || start(i) < from) continue
+    for (let i = cursor; i < count && start(i) < Math.max(to, markTo); i += 1) {
+      if (!eligible(i)) continue
+      const marked = anchored(i)
+      if (marked ? start(i) < markFrom : start(i) < from || start(i) >= to) continue
       const span = spanFor(i, 3)
       const score =
         fitCost(i, span) +
@@ -126,7 +138,7 @@ export function planScheduledClips(scenes: ManualSceneItem[]): PlannedClip[] {
   for (let next = pickNext(45, 90, midSec, 6); next; next = pickNext(45, 90, midSec, 6)) take(next.index, next.span)
   for (let i = cursor; i < count; i += 1) {
     if (i < cursor || start(i) < midSec || !eligible(i)) continue
-    if (chapterStarts.has(i) ? start(i) < lastStart() + 20 : !scenes[i]!.clip || start(i) < lastStart() + 45) continue
+    if (chapterStarts.has(i) ? start(i) < lastStart() + 20 : !anchored(i) || start(i) < lastStart() + 45) continue
     take(i, spanFor(i, 3))
   }
   return picked

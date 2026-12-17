@@ -68,7 +68,7 @@ Câu thoại: "A poisonous snake once said to a white pigeon, brother, please sa
 "A slim emerald-green snake with a pale yellow belly and narrow amber eyes, coiled low at the edge of a cracked rocky cliff, looks up with a pleading half-closed gaze toward a small white dove with soft gray wing tips and round dark eyes perched higher on the left, the dove tilting its head with a wary expression. Medium shot from slightly below the snake, golden late-afternoon light across a wide canyon with a hazy distance. [STYLE BLOCK]"
 
 Câu thoại: "The dove took pity and carried the snake across the canyon."
-"A small white dove with soft gray wing tips and round dark eyes flies in the center of the frame carrying a slim emerald-green snake with a pale yellow belly and narrow amber eyes coiled loosely around its small body, the dove straining with effort, wings wide. Top-down angle over a deep canyon with a thin river far below, warm light grazing the cliff edges, calm negative space in the lower third. [STYLE BLOCK]"
+"A small white dove with soft gray wing tips and round dark eyes flies in the center of the frame carrying a slim emerald-green snake with a pale yellow belly and narrow amber eyes coiled loosely around its small body, the dove straining with effort, wings wide. Top-down angle over a deep canyon with a thin river far below, warm light grazing the cliff edges, the scene filling the whole frame edge to edge. [STYLE BLOCK]"
 
 Yêu cầu định dạng đầu ra (QUAN TRỌNG TỐI ĐA):
 - Trả về DUY NHẤT một mảng JSON hợp lệ. TUYỆT ĐỐI KHÔNG giải thích, không dùng markdown (như \`\`\`json).

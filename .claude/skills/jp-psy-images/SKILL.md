@@ -54,4 +54,5 @@ description: Nhìn vào bên trong các video tâm lý học tiếng Nhật đan
 ## Luật riêng
 - Khung hình chỉ là mẫu nhỏ ở giữa video. Kết luận nào chỉ dựa trên 3 khung thì ghi rõ "từ 3 khung hình".
 - Chỉ đề xuất: không sửa style hay cấu hình kênh, không tạo ảnh.
+- Luật style và prompt mẫu đề xuất phải cho ảnh **kín khung**: KHÔNG chừa dải trống hay khoảng trống cho phụ đề ở bất kỳ cạnh nào, không viết các cụm như "empty space in the lower third", "space for subtitles", "copy space". App đặt phụ đề đè lên ảnh; trình vẽ làm theo đúng chữ và vẽ ra một dải trơn ở đáy. Độ dễ đọc của phụ đề là việc của kiểu phụ đề (viền, nền chữ), không phải của bố cục ảnh.
 - Tiếp theo trong chuỗi: `jp-psy-editing`.

@@ -82,7 +82,7 @@ Mỗi prompt viết **tiếng Anh**, theo công thức trong `rules.md`, dùng p
 - Kênh có khối cố định (`{{CHARACTER BLOCK}}`, `{{STYLE BLOCK}}`): đặt đúng chỗ luật yêu cầu.
 - Kênh ảnh tham chiếu: mỗi cảnh ảnh có `"references"` là id nhân vật trong `rules.md`.
 
-Phần mô tả cảnh (150–500 ký tự): ai, biểu cảm, tư thế, làm gì với vật gì, bối cảnh, góc máy, ánh sáng. Vẽ **đúng điều câu đang nói**, cụ thể như tên nơi chốn, đồ vật trong lời. Không chữ, số, logo, người thật; nhắc tới người thật (nhà nghiên cứu) thì vẽ bối cảnh hay vật, không vẽ chân dung. Hai cảnh liền nhau đổi góc máy, tư thế hoặc bố cục (CLI nhắc khi 75% từ trùng).
+Phần mô tả cảnh (150–500 ký tự): ai, biểu cảm, tư thế, làm gì với vật gì, bối cảnh, góc máy, ánh sáng. Vẽ **đúng điều câu đang nói**, cụ thể như tên nơi chốn, đồ vật trong lời. Không chữ, số, logo, người thật; nhắc tới người thật (nhà nghiên cứu) thì vẽ bối cảnh hay vật, không vẽ chân dung. Hai cảnh liền nhau đổi góc máy, tư thế hoặc bố cục (CLI nhắc khi 75% từ trùng). Ảnh luôn **kín khung**: không bao giờ viết "empty space in the lower third", "space for subtitles", "copy space" hay cụm nào chừa chỗ cho phụ đề, kể cả khi luật style trong `rules.md` có câu đó (bỏ câu đó đi và báo người dùng sửa style). CLI báo LỖI khi prompt còn cụm này.
 
 ### 3a. Cảnh mascot dẫn chuyện và giải thích (kênh có mascot)
 Mascot là **giọng của kênh**: người xem phải thấy nó chào, mở chương, giải thích và chào tạm biệt. Mức trần (35% / 15%) không đủ: thiếu những cảnh này thì video mất "người dẫn". Đọc `cues.txt` và đánh dấu các câu dưới trước khi chia cảnh.

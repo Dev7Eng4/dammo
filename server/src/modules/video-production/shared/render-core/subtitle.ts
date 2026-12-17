@@ -22,6 +22,14 @@ import {
   resolveSubtitleMarginBottomPx,
 } from './canvas.constants.js';
 import { type CaptionCue, resegmentJapaneseCues, wrapCaptionText } from './caption-segment.js';
+import {
+  MANGA_MAX_CUE_CHARS,
+  buildMangaAssStyles,
+  buildMangaCueEvents,
+  classifyDialogueCues,
+  type MangaPlacement,
+  placementForCue,
+} from './manga-caption.js';
 
 export { resolveSmallVideoClip, type SmallVideoClip } from './small-video.js';
 
@@ -33,6 +41,8 @@ export interface ConvertSrtToAssOptions {
   /** Temporary flag: burn top-left disclaimer for the first N seconds. */
   showDisclaim?: boolean;
   disclaimerText?: string;
+  /** Manga style only: per-scene corners for the narration box and the speech bubble. */
+  mangaPlacements?: MangaPlacement[];
 }
 
 function srtTimeToMs(h: string, m: string, s: string, ms: string): number {
@@ -162,6 +172,8 @@ function buildDisclaimerAssEvent(text: string): string {
 
 function buildAssStyles(fontName: string, fontSize: number, preset: CaptionStylePreset): string {
   const charSpacing = preset.charSpacing ?? SUBTITLE_CHAR_SPACING;
+
+  if (preset.assLayout === 'manga_vertical') return buildMangaAssStyles(fontName, preset);
 
   if (preset.assLayout === 'glow_dual') {
     const glowColor = preset.glowPrimaryColor ?? '&H00FF6600';
@@ -294,8 +306,28 @@ ${buildAssStyles(fontName, fontSize, preset)}${options.showDisclaim ? buildDiscl
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\r
 `;
 
-  const maxLineWidth = (CANVAS_W - SUBTITLE_PADDING_HORIZONTAL * 2) / cSizeUnits(fontSize, preset);
   const sourceCues = parseSrtCues(content);
+
+  if (preset.assLayout === 'manga_vertical') {
+    const mangaCues = options.japaneseStyle ? resegmentJapaneseCues(sourceCues, MANGA_MAX_CUE_CHARS) : sourceCues;
+    const dialogue = classifyDialogueCues(mangaCues);
+    let mangaEvents = options.showDisclaim ? buildDisclaimerAssEvent(disclaimerText) : '';
+    for (const [i, cue] of mangaCues.entries()) {
+      const text = escapeCaptionAssText(cue.text.replace(/\n/g, ''));
+      if (!text.trim()) continue;
+      mangaEvents += buildMangaCueEvents(
+        formatAssCentiseconds(cue.startMs / 1000),
+        formatAssCentiseconds(cue.endMs / 1000),
+        text,
+        dialogue[i],
+        placementForCue(options.mangaPlacements, cue),
+      );
+    }
+    fs.writeFileSync(assPath, header + mangaEvents, 'utf-8');
+    return;
+  }
+
+  const maxLineWidth = (CANVAS_W - SUBTITLE_PADDING_HORIZONTAL * 2) / cSizeUnits(fontSize, preset);
   const cues = options.japaneseStyle
     ? resegmentJapaneseCues(sourceCues, Math.floor(maxLineWidth))
     : sourceCues;

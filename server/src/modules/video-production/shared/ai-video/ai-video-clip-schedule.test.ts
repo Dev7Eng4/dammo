@@ -152,6 +152,23 @@ describe('LLM clip marks', () => {
     assert.deepEqual(late.map(clip => startOf(list, clip)), [400, 500]);
   });
 
+  test('a mark a little early (under 20 s after the last clip) still wins, and so do the marks after it', () => {
+    // Last intro clip at 51 s; the LLM (marking the 1–3 min band on its own) picked 67 s and 96 s.
+    const list = build([51, 10, 6, 10, 9, 10, 6, 5, 6, 5, 6, 5, 6, 60]); // 0, 51, 61, 67, 77, 86, 96…
+    for (const at of [3, 6]) list[at]!.clip = true; // 67 s, 96 s
+    const picks = planScheduledClips(list).map(clip => startOf(list, clip));
+    assert.deepEqual(picks.slice(0, 4), [0, 51, 67, 96]);
+  });
+
+  test('a clip already made keeps its place, even over a marked scene in the same window', () => {
+    // The LLM marked 67 s and 96 s, but clips were made at 62 s and 86 s under an earlier plan.
+    const list = build([51, 11, 5, 10, 9, 10, 6, 5, 6, 5, 6, 5, 6, 60]); // 0, 51, 62, 67, 77, 86, 96…
+    for (const at of [3, 6]) list[at]!.clip = true;
+    for (const at of [2, 5]) list[at]!.videoPath = `videos/scene-00${at + 1}.mp4`;
+    const picks = planScheduledClips(list).map(clip => startOf(list, clip));
+    assert.deepEqual(picks.slice(0, 4), [0, 51, 62, 86]);
+  });
+
   test('a span never swallows a marked scene after the intro', () => {
     const list = build([60, 4, 4, 4, 300]);
     list[2]!.clip = true; // 64 s

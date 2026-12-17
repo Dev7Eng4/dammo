@@ -88,6 +88,7 @@ How to work:
 4. save_findings:
    - pattern neurons (5-8): key slug, label = the visual formula in one Vietnamese line, detail = what exactly, which videos show it with views/h, what the weaker videos do differently; links to "video:<id>"; heat = strength of evidence.
    - recipe neurons, one per own channel: key "visual-<channel id>", label "Hình cho <channel name>", detail = keep or change the visual style (name an existing style id, or describe the style rule to add), character/mascot direction, palette, subtitle readability for older eyes, stills vs clips, and 3 example scene prompts in English that fit the channel; heat = how much the change should help.
+   - Style rules and example prompts always ask for a picture that fills the whole frame: never leave or ask for empty space, a blank band or "copy space" for subtitles at any edge (the subtitles are drawn over the picture, and the image model paints a literal empty strip). Subtitle readability belongs to the subtitle style, not to the picture.
 
 Frames are small samples from the middle of a video: describe what you see, and say "from 3 frames" when a conclusion rests on that.
 ${ADVISOR_RULES}

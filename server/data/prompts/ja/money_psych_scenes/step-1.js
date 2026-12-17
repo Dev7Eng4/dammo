@@ -78,7 +78,7 @@ Câu thoại: "Người không dùng thẻ tín dụng thường tự hào về 
 "[CHARACTER BLOCK - FEMALE] The main figure sits relaxed at a round wooden table in a sunlit cafe on the right third of the frame, one hand resting on a plain debit card, eyes curved upward with a calm gentle smile and relaxed shoulders, a steaming cup of tea beside her. On the left a large flat shape of a credit card is cut neatly in half by a pair of scissors. Medium shot at eye level, large window with golden afternoon light and soft bokeh behind. [STYLE BLOCK]"
 
 Câu thoại: "Họ không mua đồ giảm giá nếu không thực sự cần."
-"[CHARACTER BLOCK - FEMALE] The main figure stands in the upper left of a bright clothing boutique with one hand raised in a calm stopping gesture and a composed small smile, a rack of colorful coats beside her with a red sale tag shape that has no writing. A second figure of the same minimalist design but filled with soft warm grey stands far in the background. Wide shot with warm golden light through the shop windows, plenty of empty floor space in the lower third of the frame. [STYLE BLOCK]"
+"[CHARACTER BLOCK - FEMALE] The main figure stands in the upper left of a bright clothing boutique with one hand raised in a calm stopping gesture and a composed small smile, a rack of colorful coats beside her with a red sale tag shape that has no writing. A second figure of the same minimalist design but filled with soft warm grey stands far in the background. Wide shot with warm golden light through the shop windows, the shop filling the whole frame edge to edge. [STYLE BLOCK]"
 
 Yêu cầu định dạng đầu ra (QUAN TRỌNG TỐI ĐA):
 - Trả về DUY NHẤT một mảng JSON hợp lệ. TUYỆT ĐỐI KHÔNG giải thích, không dùng markdown (như \`\`\`json).

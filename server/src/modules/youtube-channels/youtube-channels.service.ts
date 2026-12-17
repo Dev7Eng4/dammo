@@ -1504,25 +1504,18 @@ export class YoutubeChannelsService {
     }
 
     if (channelUrlChanged) {
-      this.resetChannelVideos(id);
+      this.resetUploadedVideos(id);
     }
 
     return updated;
   }
 
-  /** Drops fetched/prepared/uploaded video data so the channel starts clean. */
-  private resetChannelVideos(id: string): void {
+  /**
+   * Drops the uploaded-video list of the previous YouTube channel. Prepared videos (video-prepare.json
+   * and videos/) are work done locally and must survive a URL change or removal.
+   */
+  private resetUploadedVideos(id: string): void {
     youtubeChannelVideosRepository.delete(id);
-
-    for (const item of videoPrepareRepository.read(id)) {
-      const videoId = item.videoId.trim();
-      if (!videoId) continue;
-      const folder = resolveYoutubeChannelVideoDir(id, videoId);
-      if (folder) fs.rmSync(folder, { recursive: true, force: true });
-    }
-    const prepareIds = [...videoPrepareRepository.getPreparedVideoIds(id)];
-    videoPrepareRepository.removeByVideoIds(id, prepareIds);
-
     fs.rmSync(youtubeChannelUploadsDir(id), { recursive: true, force: true });
   }
 

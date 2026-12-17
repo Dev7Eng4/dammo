@@ -23,7 +23,11 @@ import type { AiVideoScenePrompt } from './ai-video.types.js';
 
 export type AiSceneVideoMode = 'full' | 'intro' | 'interleaved';
 
-const MOTION_PROMPT_CONTEXT_CHARS = 400;
+/**
+ * The whole scene prompt goes into the clip prompt (scene prompts run 300–900 characters). Only a runaway
+ * prompt is cut, so "Copy prompt" and the automatic run always carry the full scene.
+ */
+const MOTION_PROMPT_CONTEXT_CHARS = 1500;
 
 export type SceneCameraMotion = 'static' | 'gentle_push_in';
 
@@ -45,11 +49,24 @@ const CAMERA_INSTRUCTIONS: Record<SceneCameraMotion, string> = {
 };
 
 /**
+ * The scene prompt as context for the clip; past MOTION_PROMPT_CONTEXT_CHARS it is cut at the last whole
+ * clause (never mid-phrase) and closed with a full stop.
+ */
+function shortenSceneContext(scenePrompt: string): string {
+  const text = scenePrompt.replace(/\s+/g, ' ').trim();
+  if (text.length <= MOTION_PROMPT_CONTEXT_CHARS) return text;
+  const head = text.slice(0, MOTION_PROMPT_CONTEXT_CHARS + 1);
+  const end = Math.max(head.lastIndexOf(','), head.lastIndexOf(';'), head.lastIndexOf('.'));
+  const cut = end > MOTION_PROMPT_CONTEXT_CHARS / 2 ? head.slice(0, end) : head.slice(0, head.lastIndexOf(' '));
+  return `${cut.replace(/[,;.\s]+$/, '')}.`;
+}
+
+/**
  * Flow (Veo) prompt for one scene clip. `motionPrompt` is the scene's own motion, written for it
  * (jp-psy-motion skill); without it every scene gets the same gentle, generic motion.
  */
 export function buildSceneMotionPrompt(scenePrompt: string, motionPrompt?: string): string {
-  const context = scenePrompt.replace(/\s+/g, ' ').trim().slice(0, MOTION_PROMPT_CONTEXT_CHARS);
+  const context = shortenSceneContext(scenePrompt);
   const motion = motionPrompt?.replace(/\s+/g, ' ').trim().replace(/[.\s]+$/, '');
   return (
     (motion

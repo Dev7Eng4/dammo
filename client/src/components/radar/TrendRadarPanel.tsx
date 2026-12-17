@@ -14,7 +14,7 @@ import type {
 import { Select, StatusBadge, type StatusTone } from "../ui";
 import { RemakeVerdictCell } from "./RemakeVerdictCell";
 
-const DAY_OPTIONS = [1, 3, 7, 30] as const;
+const DAY_OPTIONS = [30, 90] as const;
 const VERDICTS: RemakeVerdict[] = ["do", "maybe", "skip"];
 
 function formatViews(value: number): string {
@@ -32,7 +32,7 @@ function heatTone(heat: number): StatusTone {
 /** Hot videos found by the jp-psy-trends brain or the Claude Code skill, filterable by cluster K1–K11. */
 export function TrendRadarPanel() {
   const { t, i18n } = useTranslation(["radar", "common"]);
-  const [filters, setFilters] = useState<TrendRadarFilters>({ days: 7 });
+  const [filters, setFilters] = useState<TrendRadarFilters>({ days: DAY_OPTIONS[0] });
   const [data, setData] = useState<TrendRadarResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

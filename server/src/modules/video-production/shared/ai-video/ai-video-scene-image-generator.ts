@@ -19,6 +19,7 @@ import {
   AI_SLIDES_DIRNAME,
 } from './ai-video.constants.js';
 import { persistAiScenePromptsFile } from './ai-video-scene-prompts-store.js';
+import { stripSubtitleSpace } from './ai-video-full-frame.js';
 import { buildProvisionalAiSlideSpec, resolveAiSlideRenderOptions } from './ai-video-slide-spec.js';
 import { emitDetailLog } from '../video-log.js';
 import { attachSceneImagePaths, scenesWithImagePaths } from './ai-video-scene-timing.js';
@@ -65,7 +66,8 @@ function buildSceneVisualJobs(scenes: AiVideoScenePrompt[], slidesDir: string): 
     return {
       index,
       name,
-      prompt: scene.prompt.trim(),
+      // Saved before the full-frame rule (or edited by hand): never ask the image model for a blank band.
+      prompt: stripSubtitleSpace(scene.prompt.trim()),
       outputPath: path.join(slidesDir, `${name}.jpg`),
       ...(scene.references?.length ? { referenceIds: scene.references } : {}),
       ...(isTitleScene(scene) ? { title: scene.title?.trim() ?? '' } : {}),
